@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" role="img" aria-label="Selo Tete Cake's feito à mão desde 2024">
+  <circle cx="100" cy="100" r="94" fill="#55321a" stroke="#e4e0cf" stroke-width="2"/>
+  <path id="topArc" d="M 100,20 a 80,80 0 0,1 0,160 a 80,80 0 0,1 0,-160" fill="none"/>
+  <text fill="#e4e0cf" font-size="10" font-family="Libre Franklin, sans-serif" font-weight="600" letter-spacing="3.2">
+    <textPath href="#topArc" startOffset="50%" text-anchor="middle" side="right">FEITO À MÃO · TETE CAKE'S · DESDE 2024</textPath>
+  </text>
+  <rect x="70" y="70" width="60" height="40" rx="6" fill="#c79a3e" opacity="0.6"/>
+  <rect x="85" y="125" width="30" height="6" rx="3" fill="#c79a3e" opacity="0.8"/>
+  <circle cx="100" cy="95" r="5" fill="#e4e0cf" opacity="0.2"/>
+</svg>

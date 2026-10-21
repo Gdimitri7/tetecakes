@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tete Cake's | Especialistas em Brownies</title>
+  <meta name="description" content="Tete Cake's - brownies artesanais feitos com afeto e cacau. Encomende pelo WhatsApp.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header wrap">
+    <a href="#inicio" class="wordmark">
+      <img src="imagens/logo.jpeg" alt="Tete Cake's" class="wordmark-logo">
+      <span class="wordmark-name">Tete Cake's</span>
+    </a>
+    <nav class="header-nav" aria-label="Navegação principal">
+      <a href="#inicio">Início</a>
+      <a href="#sobre">Sobre</a>
+      <a href="#produtos">Brownies</a>
+      <a href="#galeria">Galeria</a>
+      <a href="#contato" class="button button-small">Encomendar</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="inicio" class="hero">
+      <div class="hero-shape" aria-hidden="true"></div>
+      <div class="hero-inner wrap grid">
+        <div class="hero-text">
+          <h1 class="display" data-rise>Afeto e Cacau</h1>
+          <p class="lead" data-rise style="--i:1">Especialistas em transformar brownie em momentos inesquecíveis. Feito em São Luís, entregue com carinho.</p>
+          <a href="https://wa.me/5598985515803?text=Ol%C3%A1%2C+quero+fazer+uma+encomenda+da+TETE+CAKE%E2%80%99S." target="_blank" class="button" data-rise style="--i:2">Encomende via WhatsApp</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="sobre" class="about section wrap">
+      <div class="about-panel">
+        <div class="about-text">
+          <h2 class="head" data-rise>Sobre Nós</h2>
+          <p data-rise style="--i:1">A <strong>Tete Cake's</strong> nasceu em <strong>2024</strong> da paixão por criar brownies perfeitos. Cada fatia, cada camada e cada recheio são elaborados com o máximo carinho e ingredientes premium.</p>
+          <div class="about-callout" data-rise style="--i:2">
+            <h3>Nossa Especialidade</h3>
+            <p>Somos mestres na arte do brownie. Nossa receita exclusiva garante aquela casquinha crocante por fora e um interior denso e macio, elevado por recheios artesanais de chocolate, leite ninho e outros segredos.</p>
+          </div>
+          <p class="lead" data-rise style="--i:3">Acreditamos que todo momento doce deve ser repleto de afeto e cacau.</p>
+        </div>
+        <div class="about-portrait shutter" data-reveal>
+          <img src="imagens/brownie-classico.jpeg" alt="Brownie O Clássico de Camadas, com brigadeiro branco e preto, servido em um prato branco.">
+        </div>
+      </div>
+    </section>
+
+    <section id="produtos" class="showcase section">
+      <div class="wrap">
+        <div class="showcase-grid grid">
+          <div class="showcase-list">
+            <h2 class="head" data-rise>Nossos Brownies</h2>
+            <ul role="tablist" aria-label="Lista de brownies" data-rise style="--i:1">
+              <li><button class="showcase-tab is-active" role="tab" aria-selected="true" data-target="classico">O Clássico de Camadas</button></li>
+              <li><button class="showcase-tab" role="tab" aria-selected="false" data-target="festa">O Brownie de Festa</button></li>
+              <li><button class="showcase-tab" role="tab" aria-selected="false" data-target="amor">Mimo de Coração</button></li>
+            </ul>
+            <div class="showcase-fact" data-rise style="--i:2">
+              <p id="produto-descricao">Brownie denso com generoso recheio de brigadeiro branco e preto, finalizado com mini-brownies de chocolate.</p>
+              <a id="produto-link" href="https://wa.me/5598985515803?text=Ol%C3%A1%2C+gostaria+de+encomendar+o+O+Cl%C3%A1ssico+de+Camadas" target="_blank" class="button">Encomendar este sabor</a>
+            </div>
+          </div>
+          <div class="showcase-stage" data-reveal>
+            <div class="showcase-disc" aria-hidden="true"></div>
+            <div class="showcase-pics">
+              <img id="pic-classico" class="showcase-pic is-active" src="imagens/brownie-classico.jpeg" alt="O Clássico de Camadas">
+              <img id="pic-festa" class="showcase-pic" src="imagens/brownie-festa.jpeg" alt="O Brownie de Festa">
+              <img id="pic-amor" class="showcase-pic" src="imagens/brownie-amor.jpeg" alt="Mimo de Coração">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="galeria" class="gallery section wrap">
+      <h2 class="head" data-rise>Galeria</h2>
+      <div class="gallery-frame" data-reveal>
+        <div class="gallery-stack" aria-live="polite">
+          <img class="gallery-slide is-active" src="imagens/brownie-classico.jpeg" alt="Brownie O Clássico de Camadas">
+          <img class="gallery-slide" src="imagens/brownie-festa.jpeg" alt="Brownie de Festa com morangos e Kinder Bueno">
+          <img class="gallery-slide" src="imagens/brownie-amor.jpeg" alt="Mimo de Coração com cobertura rosa">
+          <img class="gallery-slide" src="imagens/caixa-degustacao.jpeg" alt="Caixa de degustação com mini brownies">
+        </div>
+        <p class="gallery-caption" id="gallery-caption" data-rise style="--i:1">O Clássico de Camadas</p>
+      </div>
+    </section>
+
+    <section id="contato" class="contact section wrap">
+      <div class="contact-coupon">
+        <div class="contact-left">
+          <h2 class="head" data-rise>Contato</h2>
+          <p class="lead" data-rise style="--i:1">Faça sua encomenda ou tire dúvidas conosco. Atendimento sob encomenda com todo o afeto.</p>
+          <p class="contact-phone" data-rise style="--i:2"><strong>WhatsApp:</strong> <span class="nums">(98) 98551-5803</span></p>
+        </div>
+        <div class="contact-divider" aria-hidden="true"></div>
+        <div class="contact-right" data-rise style="--i:1">
+          <a href="https://wa.me/5598985515803?text=Ol%C3%A1%2C+quero+fazer+uma+encomenda+da+TETE+CAKE%E2%80%99S." target="_blank" class="button button-whatsapp">Chamar no WhatsApp</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-mark" aria-hidden="true">
+      <svg viewBox="0 0 120 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="10" width="20" height="30" fill="currentColor"/>
+        <rect x="24" y="6" width="16" height="34" fill="currentColor"/>
+        <rect x="44" y="14" width="18" height="26" fill="currentColor"/>
+        <rect x="66" y="8" width="16" height="32" fill="currentColor"/>
+        <rect x="86" y="12" width="16" height="28" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="wrap footer-bottom">
+      <div class="footer-links">
+        <a href="#inicio">Início</a>
+        <a href="#sobre">Sobre</a>
+        <a href="#produtos">Brownies</a>
+        <a href="#galeria">Galeria</a>
+        <a href="#contato">Contato</a>
+      </div>
+      <p class="footer-contact"><strong>Tete Cake's</strong> — Afeto e Cacau<br><span class="nums">(98) 98551-5803</span> · São Luís, MA</p>
+      <div class="footer-copy">
+        <p>© 2026 Tete Cake's. Todos os direitos reservados.</p>
+        <p class="footer-heart">Feito com muito carinho</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

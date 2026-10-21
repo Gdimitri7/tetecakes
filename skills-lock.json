@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "skills": {
+    "awesome-design-md": {
+      "source": "wearescientist/awesome-design-md",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "a5987926a560c8415f1d4d54b94f90fd1824f623d8be590a879393da3a67def4"
+    },
+    "brandkit": {
+      "source": "tasteskill/tasteskill",
+      "sourceType": "github",
+      "skillPath": "skills/brandkit/SKILL.md",
+      "computedHash": "735007879f5110aeae1e981a53fe74a12afde70347f9773dacd50e4697a091bf"
+    },
+    "design-taste-frontend": {
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "computedHash": "65049e1890f5fedf8f8e1144848f07bcda788e51c22bac78afbd073aeb486725"
+    },
+    "dev": {
+      "source": "microsoft/playwright-cli",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/dev/SKILL.md",
+      "computedHash": "ff919cf03518b0334994ca2043438e0d62c65577d1f79aa6127bc32b14afaf41"
+    }
+  }
+}
