@@ -8,6 +8,8 @@ export interface Doce {
   ingredients?: string
   allergens?: string
   conservation?: string
+  active?: boolean
+  prontaEntrega?: boolean
 }
 
 export const DEFAULT_CATALOG: Doce[] = [
@@ -17,6 +19,8 @@ export const DEFAULT_CATALOG: Doce[] = [
     category: 'Brownie',
     description: 'Brownie denso com recheio de brigadeiro branco e preto, finalizado com mini-brownies de chocolate.',
     image: '/imagens/brownie-classico.jpeg',
+    active: true,
+    prontaEntrega: false,
     serves: '[EXEMPLO: 8 a 10 pessoas]',
     ingredients: '[EXEMPLO: cacau em pó, chocolate meio amargo, manteiga, ovos, açúcar, brigadeiro branco e preto.]',
     allergens: '[EXEMPLO: contém ovos, leite, glúten e derivados de soja. Pode conter traços de castanhas.]',
@@ -28,6 +32,8 @@ export const DEFAULT_CATALOG: Doce[] = [
     category: 'Brownie',
     description: 'Naked brownie coberto com brigadeiro gourmet, morangos frescos e Kinder Bueno.',
     image: '/imagens/brownie-festa.jpeg',
+    active: true,
+    prontaEntrega: false,
     serves: '[EXEMPLO: 12 a 15 pessoas]',
     ingredients: '[EXEMPLO: cacau, chocolate, manteiga, morangos, Kinder Bueno, brigadeiro gourmet.]',
     allergens: '[EXEMPLO: contém ovos, leite, glúten e avelã (Kinder Bueno). Pode conter traços de outros frutos secos.]',
@@ -39,6 +45,8 @@ export const DEFAULT_CATALOG: Doce[] = [
     category: 'Brownie',
     description: 'Mini-brownies em formato de coração, com cobertura texturizada de brigadeiro rosa e confeitos delicados.',
     image: '/imagens/brownie-amor.jpeg',
+    active: true,
+    prontaEntrega: false,
     serves: '[EXEMPLO: 6 a 8 pessoas]',
     ingredients: '[EXEMPLO: cacao, chocolate, leite condensado, corante natural rosa, confeitos.]',
     allergens: '[EXEMPLO: contém ovos, leite e glúten. Pode conter traços de amendoim.]',
@@ -50,6 +58,8 @@ export const DEFAULT_CATALOG: Doce[] = [
     category: 'Brownie',
     description: 'Caixa com mini brownies para provar vários sabores. Perfeita para presentear e compartilhar.',
     image: '/imagens/caixa-degustacao.jpeg',
+    active: true,
+    prontaEntrega: false,
     serves: '[EXEMPLO: 4 a 6 pessoas]',
     ingredients: '[EXEMPLO: variedade dos sabores Tete Cake\'s em porções individuais.]',
     allergens: '[EXEMPLO: contém ovos, leite e glúten. Consulte sobre outros ingredientes no ato do pedido.]',
@@ -112,7 +122,7 @@ export function renderDoces(containerId = 'doces-grid') {
   const container = document.getElementById(containerId)
   if (!container) return
 
-  const catalog = getCatalog()
+  const catalog = getCatalog().filter((d) => d.active !== false)
   const texts = getTexts()
 
   if (catalog.length === 0) {
@@ -120,16 +130,19 @@ export function renderDoces(containerId = 'doces-grid') {
     return
   }
 
-  container.innerHTML = catalog.map((doce) => `
+  const sorted = [...catalog].sort((a, b) => Number(b.prontaEntrega) - Number(a.prontaEntrega))
+
+  container.innerHTML = sorted.map((doce) => `
     <article class="card" data-doce-id="${doce.id}">
       <div class="card-media">
         <img src="${doce.image}" alt="${doce.name}" loading="lazy" width="600" height="450" onerror="this.src='/imagens/logo.jpeg'" />
       </div>
       <div class="card-body">
         <span class="badge">${doce.category}</span>
+        ${doce.prontaEntrega ? '<span class="badge" style="background: var(--rosa-morango); color: #fff;">Pronta entrega</span>' : ''}
         <h3 class="card-title">${doce.name}</h3>
         <p>${doce.description}</p>
-        <p><strong>Sob consulta</strong></p>
+        <p><strong>${doce.prontaEntrega ? 'Pronta entrega' : 'Sob encomenda'}</strong></p>
         <div class="card-actions">
           <a href="/doce?id=${doce.id}" class="btn btn-secondary">Ver detalhes</a>
           <a href="${waLink(doce.name)}" class="btn btn-primary" target="_blank" rel="noreferrer">Encomendar</a>
@@ -145,7 +158,7 @@ export function renderDoceDetail(containerId = 'doce-detail') {
 
   const params = new URLSearchParams(window.location.search)
   const id = params.get('id')
-  const catalog = getCatalog()
+  const catalog = getCatalog().filter((d) => d.active !== false)
   const doce = catalog.find((d) => d.id === id) || catalog[0]
 
   if (!doce) {

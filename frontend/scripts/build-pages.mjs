@@ -9,10 +9,11 @@ const root = resolve(__dirname, '..');
 
 const base = readFileSync(resolve(root, 'src', 'templates', 'base.html'), 'utf-8');
 
-function replacePlaceholders(template, { title, description, canonical, ogImage, main, jsonLd, file }) {
+function replacePlaceholders(template, { id, title, description, canonical, ogImage, main, jsonLd, file }) {
   const fullOgImage = `${SITE.url}${ogImage}`;
   const ld = jsonLd ? JSON.stringify(jsonLd) : '';
   return template
+    .replace(/\{\{PAGE_ID\}\}/g, id)
     .replace(/\{\{TITLE\}\}/g, title)
     .replace(/\{\{DESCRIPTION\}\}/g, description)
     .replace(/\{\{CANONICAL\}\}/g, canonical)

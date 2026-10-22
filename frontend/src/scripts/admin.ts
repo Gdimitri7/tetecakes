@@ -19,19 +19,27 @@ function renderCatalog() {
   const list = qs<HTMLDivElement>('#admin-catalog-list')
   if (!list) return
 
-  list.innerHTML = catalog.map((doce) => `
+  list.innerHTML = catalog.map((doce) => {
+    const statusBadges = []
+    if (doce.active === false) statusBadges.push('<span class="badge" style="background: var(--cacau-30);">Desativado</span>')
+    else statusBadges.push('<span class="badge" style="background: #25D366; color: #fff;">Ativo</span>')
+    if (doce.prontaEntrega) statusBadges.push('<span class="badge" style="background: var(--rosa-morango); color: #fff;">Pronta entrega</span>')
+
+    return `
     <div class="admin-card" data-id="${doce.id}">
       <img src="${doce.image}" alt="" width="80" height="60" onerror="this.style.display='none'" />
       <div class="admin-card-info">
         <strong>${doce.name}</strong>
         <span>${doce.category}</span>
+        <div style="display: flex; gap: var(--space-2); margin-top: var(--space-1);">${statusBadges.join('')}</div>
       </div>
       <div class="admin-card-actions">
         <button data-action="edit" data-id="${doce.id}">Editar</button>
         <button data-action="delete" data-id="${doce.id}">Remover</button>
       </div>
     </div>
-  `).join('')
+  `
+  }).join('')
 
   list.querySelectorAll('button[data-action]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
@@ -105,6 +113,8 @@ function getFormData(): Doce {
   const ingredients = (qs<HTMLTextAreaElement>('#doce-ingredients')?.value ?? '').trim()
   const allergens = (qs<HTMLTextAreaElement>('#doce-allergens')?.value ?? '').trim()
   const conservation = (qs<HTMLTextAreaElement>('#doce-conservation')?.value ?? '').trim()
+  const active = qs<HTMLInputElement>('#doce-active')?.checked ?? true
+  const prontaEntrega = qs<HTMLInputElement>('#doce-pronta-entrega')?.checked ?? false
 
   return {
     id: editingId ?? generateId(name),
@@ -115,7 +125,9 @@ function getFormData(): Doce {
     serves,
     ingredients,
     allergens,
-    conservation
+    conservation,
+    active,
+    prontaEntrega
   }
 }
 
@@ -141,6 +153,10 @@ function startEdit(id: string) {
   if (algIn) algIn.value = doce.allergens ?? ''
   const consIn = qs<HTMLTextAreaElement>('#doce-conservation')
   if (consIn) consIn.value = doce.conservation ?? ''
+  const activeIn = qs<HTMLInputElement>('#doce-active')
+  if (activeIn) activeIn.checked = doce.active !== false
+  const prontaIn = qs<HTMLInputElement>('#doce-pronta-entrega')
+  if (prontaIn) prontaIn.checked = !!doce.prontaEntrega
 
   const submitBtn = qs<HTMLButtonElement>('#doce-submit')
   if (submitBtn) submitBtn.textContent = 'Atualizar doce'

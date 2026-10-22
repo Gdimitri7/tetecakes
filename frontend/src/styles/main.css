@@ -231,6 +231,29 @@ p:last-child {
   color: var(--rosa-morango);
 }
 
+body[data-page="home"] .header:not(.scrolled) .logo,
+body[data-page="home"] .header:not(.scrolled) .header-nav a,
+body[data-page="home"] .header:not(.scrolled) .menu-toggle,
+body[data-page="home"] .header:not(.scrolled) .menu-toggle .menu-icon,
+body[data-page="home"] .header:not(.scrolled) .menu-toggle .menu-icon::before,
+body[data-page="home"] .header:not(.scrolled) .menu-toggle .menu-icon::after {
+  color: #FDF8F4;
+}
+
+body[data-page="home"] .header:not(.scrolled) .logo svg rect {
+  fill: #FDF8F4;
+}
+
+body[data-page="home"] .header:not(.scrolled) .logo svg path[stroke="#FDF8F4"] {
+  stroke: #2E1A0F;
+}
+
+.header .btn-whatsapp {
+  padding: 0.6rem 1.25rem;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
 .menu-toggle {
   display: flex;
   align-items: center;
@@ -465,11 +488,15 @@ p:last-child {
 .hero-seal {
   position: absolute;
   right: var(--gutter);
-  bottom: 8%;
+  bottom: 25%;
   z-index: 2;
-  width: 120px;
-  height: 120px;
+  width: 100px;
+  height: 100px;
   animation: slow-spin 24s linear infinite;
+}
+
+@media (max-width: 899px) {
+  .hero-seal { display: none; }
 }
 
 @keyframes slow-spin {
