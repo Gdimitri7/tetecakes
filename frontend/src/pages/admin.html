@@ -1,0 +1,82 @@
+<section class="section" style="padding-top: 8rem; background: var(--creme);">
+  <div class="container">
+    <div class="text-center reveal" style="margin-bottom: var(--space-8);">
+      <p class="section-label">Painel</p>
+      <h1>Área da dona</h1>
+      <p class="text-sub">Aqui você edita os doces do catálogo e alguns textos do site. As mudanças ficam salvas neste navegador. Para publicar, use o botão “Exportar JSON” e envie o arquivo para quem cuida do site.</p>
+    </div>
+
+    <div class="grid-2" style="align-items: start; gap: var(--space-8);">
+      <div class="reveal" style="background: var(--leite-condensado); padding: var(--space-6); border-radius: var(--radius-lg);">
+        <h2>Adicionar ou editar doce</h2>
+        <form id="doce-form" style="display: grid; gap: var(--space-4); margin-top: var(--space-4);">
+          <label>
+            <strong>Nome</strong>
+            <input type="text" id="doce-name" required style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);" />
+          </label>
+          <label>
+            <strong>Categoria</strong>
+            <input type="text" id="doce-category" placeholder="Brownie, Brigadeiro, Bolo..." style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);" />
+          </label>
+          <label>
+            <strong>Descrição</strong>
+            <textarea id="doce-desc" rows="3" style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);"></textarea>
+          </label>
+          <label>
+            <strong>Caminho da foto</strong>
+            <input type="text" id="doce-image" placeholder="/imagens/nova-foto.jpeg" style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);" />
+            <small style="color: var(--cacau-30);">Coloque a imagem em <code>frontend/public/imagens/</code> e digite o caminho, ou use uma URL completa.</small>
+          </label>
+          <label>
+            <strong>Serve quantas pessoas?</strong>
+            <input type="text" id="doce-serves" style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);" />
+          </label>
+          <label>
+            <strong>Ingredientes</strong>
+            <textarea id="doce-ingredients" rows="2" style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);"></textarea>
+          </label>
+          <label>
+            <strong>Alergênicos</strong>
+            <textarea id="doce-allergens" rows="2" style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);"></textarea>
+          </label>
+          <label>
+            <strong>Conservação</strong>
+            <textarea id="doce-conservation" rows="2" style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);"></textarea>
+          </label>
+          <button type="submit" id="doce-submit" class="btn btn-primary">Adicionar doce</button>
+        </form>
+      </div>
+
+      <div class="reveal" style="background: var(--leite-condensado); padding: var(--space-6); border-radius: var(--radius-lg);">
+        <h2>Doces cadastrados</h2>
+        <div id="admin-catalog-list" style="margin-top: var(--space-4); display: grid; gap: var(--space-3);"></div>
+      </div>
+    </div>
+
+    <div class="reveal" style="background: var(--leite-condensado); padding: var(--space-6); border-radius: var(--radius-lg); margin-top: var(--space-8);">
+      <h2>Textos do site</h2>
+      <div id="admin-texts-list" style="margin-top: var(--space-4); display: grid; gap: var(--space-4);"></div>
+      <button id="admin-save-texts" class="btn btn-primary" style="margin-top: var(--space-4);">Salvar textos</button>
+    </div>
+
+    <div class="reveal" style="background: var(--leite-condensado); padding: var(--space-6); border-radius: var(--radius-lg); margin-top: var(--space-8);">
+      <h2>Importar / Exportar</h2>
+      <p style="margin-bottom: var(--space-4);">Baixe os dados para guardar ou enviar, ou carregue um arquivo já exportado.</p>
+      <div style="display: flex; gap: var(--space-4); flex-wrap: wrap;">
+        <button id="admin-export" class="btn btn-secondary">Exportar JSON</button>
+        <label class="btn btn-secondary" style="cursor: pointer;">
+          Importar JSON
+          <input type="file" id="admin-import-file" accept="application/json" style="display: none;" />
+        </label>
+        <button id="admin-reset" class="btn" style="background: var(--cacau-30); color: var(--leite-condensado);">Voltar ao padrão</button>
+      </div>
+    </div>
+
+    <div class="reveal" style="margin-top: var(--space-8);">
+      <h2 class="text-center">Prévia</h2>
+      <iframe id="admin-preview" src="/doces" style="width: 100%; height: 500px; border: 2px solid var(--creme); border-radius: var(--radius-lg); margin-top: var(--space-4);"></iframe>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="/src/scripts/admin.ts"></script>

@@ -1,47 +1,35 @@
-# Tete Cake's — TypeScript + Python
+# Tete Cake's — Site estático multi-página
 
-Site da Tete Cake's recriado com **FastAPI (Python)** no backend e **React + TypeScript + Vite** no frontend.
+Site estático da Tete Cake's (brownies artesanais) construído com **Vite**, HTML, CSS e TypeScript. As páginas são geradas a partir de partials em `frontend/src/pages/` e de metadados em `frontend/scripts/site.config.mjs`.
 
 ## Estrutura
 
 ```
 tetecakes/
-├── backend/
-│   ├── app.py              # FastAPI: /api/site, /api/products, /api/gallery
-│   └── requirements.txt
+├── docs/
+│   └── BRANDKIT.md         # Identidade visual, paleta, tipografia e tom de voz
 ├── frontend/
 │   ├── src/
-│   │   ├── App.tsx         # Página principal
-│   │   ├── api.ts          # Chamadas à API
-│   │   ├── types.ts        # Tipos TypeScript
-│   │   ├── index.css       # Estilos
-│   │   └── main.tsx        # Entry point
-│   ├── public/imagens/     # Fotos do site
+│   │   ├── pages/          # Partials de conteúdo de cada página
+│   │   ├── styles/main.css # Tokens, componentes e layout
+│   │   ├── scripts/main.ts # Menu mobile, scroll, lightbox
+│   │   └── templates/
+│   │       └── base.html   # Template base (cabeçalho, rodapé, SEO)
+│   ├── scripts/
+│   │   ├── build-pages.mjs # Gera os HTML finais
+│   │   └── site.config.mjs # Dados do site e metadados das páginas
+│   ├── public/
+│   │   ├── imagens/        # Fotos dos brownies
+│   │   ├── brand/          # SVGs da marca (favicon, selo, divisor, padrão)
+│   │   ├── sitemap.xml     # Gerado automaticamente
+│   │   └── robots.txt      # Gerado automaticamente
 │   ├── package.json
 │   ├── tsconfig.json
 │   └── vite.config.ts
-└── imagens/                # Fotos originais
+└── imagens/                # Fotos originais (backup)
 ```
 
 ## Como rodar
-
-### 1. Backend (Python)
-
-```bash
-cd backend
-python -m venv venv
-# Windows:
-.\venv\Scripts\activate
-# macOS/Linux:
-source venv/bin/activate
-
-pip install -r requirements.txt
-uvicorn app:app --reload
-```
-
-O backend roda em `http://127.0.0.1:8000`.
-
-### 2. Frontend (TypeScript / React)
 
 ```bash
 cd frontend
@@ -49,13 +37,35 @@ npm install
 npm run dev
 ```
 
-O frontend roda em `http://localhost:5173`.
+O site roda em `http://localhost:5173`.
 
-### Build para produção
+## Build para produção
 
 ```bash
 cd frontend
 npm run build
 ```
 
-O FastAPI em `backend/app.py` já está configurado para servir a pasta `frontend/dist` quando ela existir.
+A pasta `frontend/dist` conterá o site pronto para publicação.
+
+## Como editar o conteúdo
+
+1. Altere os partials em `frontend/src/pages/`.
+2. Metadados (título, descrição, JSON-LD, OG) ficam em `frontend/scripts/site.config.mjs`.
+3. O estilo fica em `frontend/src/styles/main.css`.
+4. Rode `node scripts/build-pages.mjs` para regenerar os HTMLs, ou use `npm run build` no final.
+
+## Como trocar o número do WhatsApp
+
+Edite o campo `whatsapp` em `frontend/scripts/site.config.mjs` e rode `npm run build` novamente.
+
+## Como adicionar uma nova página
+
+1. Crie o partial em `frontend/src/pages/nova-pagina.html`.
+2. Adicione a página em `frontend/scripts/site.config.mjs` (array `PAGES`).
+3. Inclua o arquivo no `input` de `frontend/vite.config.ts`.
+4. Regenere com `node scripts/build-pages.mjs`.
+
+## Como publicar
+
+Após `npm run build`, envie o conteúdo da pasta `dist/` para o servidor ou serviço de hospedagem estática (Netlify, Vercel, Cloudflare Pages, etc.).
