@@ -26,13 +26,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/favicon.png" />
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Bakery","name":"Tete Cake's","description":"Catálogo por categorias da Tete Cake's.","url":"https://tetecakes.com.br","telephone":"+351 911 067 110","image":"https://tetecakes.com.br/imagens/brownie-festa.jpeg","sameAs":["https://instagram.com/tetecakes"],"address":{"@type":"PostalAddress","streetAddress":"[EXEMPLO: Rua, bairro]","addressLocality":"São Luís","addressRegion":"MA","addressCountry":"BR"}}</script>
 
-  <script type="module" crossorigin src="/assets/cardapio-BB91hzZd.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/main-C35GH2La.js">
-  <link rel="stylesheet" crossorigin href="/assets/main-CAH2nSzo.css">
+  <script type="module" crossorigin src="/assets/cardapio-5hfAan3v.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/main-BgXBFem7.js">
+  <link rel="stylesheet" crossorigin href="/assets/main-DlKZ4KJU.css">
 </head>
 <body data-page="cardapio">
   <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
@@ -40,12 +42,7 @@
   <header class="header">
     <div class="container header-inner">
       <a href="/" class="logo" aria-label="Tete Cake's — Início">
-        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="2" y="18" width="36" height="18" rx="4" fill="#2E1A0F" />
-          <path d="M14 24 h12" stroke="#FDF8F4" stroke-width="3" stroke-linecap="round" />
-          <circle cx="32" cy="10" r="5" fill="#C84D72" />
-          <path d="M29 14 q2 6 5 10" stroke="#C84D72" stroke-width="2" fill="none" />
-        </svg>
+        <img src="/brand/logo-circle.png" alt="Logo Tete Cake's" class="logo-img" width="40" height="40" />
         Tete Cake's
       </a>
 
@@ -84,14 +81,23 @@
 
 <section class="section section-creme">
   <div class="container">
-    <div id="comidas-categories-bar" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: var(--space-5);"></div>
-    <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-bottom: var(--space-8);">
-      <input type="search" id="comidas-search" placeholder="Buscar item..." aria-label="Buscar item" style="flex: 1 1 220px; max-width: 340px; padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(90,58,40,0.22); background: #fff; font-family: inherit; font-size: 0.95rem;" />
-      <label style="display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(90,58,40,0.2); background: #fff; font-size: 0.92rem; font-weight: 600; cursor: pointer;">
-        <input type="checkbox" id="comidas-only-pronta" style="width: auto;" />
-        <span>Só pronta entrega</span>
-      </label>
+    <div class="cm-toolbar-card">
+      <div id="comidas-categories-bar" class="cm-cat-bar" role="tablist" aria-label="Categorias do cardápio"></div>
+      <div id="comidas-filter-row" class="cm-filter-row">
+        <div class="cm-search-wrap">
+          <svg class="cm-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M20 20l-3.5-3.5"/>
+          </svg>
+          <input type="search" id="comidas-search" placeholder="Buscar doce, bolo ou sabor..." aria-label="Buscar item" />
+        </div>
+        <label class="cm-pronta-toggle">
+          <input type="checkbox" id="comidas-only-pronta" />
+          <span>Só pronta entrega</span>
+        </label>
+      </div>
     </div>
+
     <div id="comidas-active-header" class="text-center" style="margin-bottom: var(--space-6);"></div>
     <div id="comidas-grid" class="grid-3"></div>
   </div>
@@ -104,12 +110,7 @@
     <div class="container footer-grid">
       <div class="footer-brand">
         <div class="logo" style="color: #FDF8F4">
-          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="color:#FDF8F4">
-            <rect x="2" y="18" width="36" height="18" rx="4" fill="#FDF8F4" />
-            <path d="M14 24 h12" stroke="#2E1A0F" stroke-width="3" stroke-linecap="round" />
-            <circle cx="32" cy="10" r="5" fill="#C84D72" />
-            <path d="M29 14 q2 6 5 10" stroke="#C84D72" stroke-width="2" fill="none" />
-          </svg>
+          <img src="/brand/logo-circle.png" alt="Logo Tete Cake's" class="logo-img" width="40" height="40" />
           <span data-text-key="footerBrand">Tete Cake's</span>
         </div>
         <p data-text-key="footerDesc">Brownies artesanais feitos à mão em São Luís, MA. Afeto e cacau em cada encomenda desde 2024.</p>

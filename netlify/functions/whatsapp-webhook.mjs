@@ -1,15 +1,25 @@
 // Netlify Function: /.netlify/functions/whatsapp-webhook
-// Webhook oficial para a WhatsApp Cloud API (Meta).
-// URL pública no Netlify:
-//   https://tetecakess.netlify.app/.netlify/functions/whatsapp-webhook
+// Bot interativo oficial da Tete Cake's (Meta WhatsApp Cloud API).
+// - Menu inicial com LISTA CLICÁVEL (cliente não precisa digitar):
+//     • Ver cardápio completo no WhatsApp (+ link do site no final)
+//     • Pronta entrega
+//     • Horários e prazos
+//     • Falar com atendente
+// - Fluxo de confirmação de pedido vindo do carrinho com BOTÕES CLICÁVEIS:
+//     • Confirmar encomenda
+//     • Alterar pedido
+
+const SITE_URL = (process.env.SITE_URL || 'https://tetecakess.netlify.app').replace(/\/+$/, '')
+const MENU_URL = `${SITE_URL}/cardapio`
 
 function getSupabaseConfig() {
-  const url = (
+  const rawUrl = (
     process.env.SUPABASE_URL ||
     process.env.NEXT_PUBLIC_SUPABASE_URL ||
     ''
-  ).replace(/\/+$/, '')
-  const key = process.env.SUPABASE_SERVICE_KEY || ''
+  ).trim()
+  const url = rawUrl.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '')
+  const key = (process.env.SUPABASE_SERVICE_KEY || '').trim()
   if (!url || !key) return null
   return { url, key }
 }
@@ -43,7 +53,7 @@ function normalize(text) {
 
 function formatScheduleLines(schedule) {
   const openDays = (schedule || []).filter((d) => d.open)
-  if (openDays.length === 0) return 'Consulte nosso horário pelo atendimento.'
+  if (openDays.length === 0) return 'Consulte nosso horário com a nossa equipe.'
   const allSame = openDays.every((d) => d.start_time === openDays[0].start_time && d.end_time === openDays[0].end_time)
   if (allSame) {
     return `${openDays.map((d) => d.short).join(', ')}: ${openDays[0].start_time} às ${openDays[0].end_time}`
@@ -64,6 +74,105 @@ function formatItemLine(d) {
     )
   }
   return `• *${d.name}*${price}\n  _${tags.join(' · ')}_`
+}
+
+function isOrderFromSite(userText) {
+  const q = normalize(userText)
+  return (
+    q.includes('gostaria de fazer o seguinte pedido') ||
+    q.includes('gostaria de fazer um pedido') ||
+    (q.includes('recebimento:') && q.includes('subtotal:')) ||
+    (q.includes('tipo:') && q.includes('nome:') && userText.includes('•'))
+  )
+}
+
+function buildMainMenuMessage(visibleCats = []) {
+  const catNames = visibleCats.length > 0
+    ? ` (${visibleCats.map((c) => c.name).join(', ')})`
+    : ''
+
+  return {
+    type: 'interactive',
+    interactive: {
+      type: 'list',
+      header: { type: 'text', text: "Tete Cake's" },
+      body: {
+        text: "Olá! Bem-vindo(a) à *Tete Cake's*!\nEscolha uma opção abaixo sem precisar digitar:",
+      },
+      footer: { text: 'Afeto e cacau em cada encomenda' },
+      action: {
+        button: 'Ver opções',
+        sections: [
+          {
+            title: 'Atendimento',
+            rows: [
+              {
+                id: 'menu_cardapio',
+                title: 'Ver cardápio',
+                description: `Cardápio completo aqui no WhatsApp${catNames}`.slice(0, 72),
+              },
+              {
+                id: 'menu_pronta',
+                title: 'Pronta entrega',
+                description: 'Itens disponíveis em estoque agora',
+              },
+              {
+                id: 'menu_horarios',
+                title: 'Horários e prazos',
+                description: 'Horário de atendimento e antecedência mínima',
+              },
+              {
+                id: 'menu_atendente',
+                title: 'Falar com atendente',
+                description: 'Conversar diretamente com a nossa equipe',
+              },
+            ],
+          },
+        ],
+      },
+    },
+  }
+}
+
+function buildOrderConfirmMessage(rawOrderText) {
+  const cleanSummary = String(rawOrderText || '').trim().slice(0, 780)
+  return {
+    type: 'interactive',
+    interactive: {
+      type: 'button',
+      body: {
+        text: `Recebemos os detalhes do seu pedido:\n\n${cleanSummary}\n\nVocê confirma esta encomenda?`,
+      },
+      footer: { text: 'Toque em uma opção abaixo' },
+      action: {
+        buttons: [
+          { type: 'reply', reply: { id: 'confirm_order', title: 'Confirmar encomenda' } },
+          { type: 'reply', reply: { id: 'edit_order', title: 'Alterar pedido' } },
+        ],
+      },
+    },
+  }
+}
+
+function buildQuickMenuButtons() {
+  return {
+    type: 'interactive',
+    interactive: {
+      type: 'button',
+      body: { text: 'Precisa de mais alguma coisa?' },
+      action: {
+        buttons: [
+          { type: 'reply', reply: { id: 'menu_cardapio', title: 'Ver cardápio' } },
+          { type: 'reply', reply: { id: 'menu_horarios', title: 'Horários e prazos' } },
+          { type: 'reply', reply: { id: 'menu_atendente', title: 'Falar com atendente' } },
+        ],
+      },
+    },
+  }
+}
+
+function textPayload(body) {
+  return { type: 'text', text: { body } }
 }
 
 function findMatchingItem(queryNorm, items) {
@@ -90,19 +199,59 @@ function findMatchingItem(queryNorm, items) {
   return bestScore >= 1 ? best : null
 }
 
-const SITE_URL = process.env.SITE_URL || 'https://tetecakess.netlify.app'
-const MENU_URL = `${SITE_URL.replace(/\/+$/, '')}/cardapio`
-
-export async function buildReply(userText) {
+// Retorna um array de payloads (mensagens) para enviar na ordem
+export async function buildReplies(userText, actionId = '') {
   const q = normalize(userText)
+
+  // --- Respostas de botões de confirmação de pedido ---
+  if (actionId === 'confirm_order') {
+    return [
+      textPayload(
+        "Pedido confirmado! Recebemos a sua solicitação.\n\nEm breve, um dos nossos atendentes vai confirmar os detalhes com você por aqui (ou combinar outra data, se necessário).\n\nObrigado por escolher a *Tete Cake's*!"
+      ),
+    ]
+  }
+
+  if (actionId === 'edit_order') {
+    return [
+      textPayload(
+        'Sem problema! Me diga aqui o que você gostaria de alterar (item, quantidade, data ou endereço) que nossa equipe ajusta com você.'
+      ),
+    ]
+  }
+
+  // --- Se veio um pedido montado no carrinho/site ---
+  if (!actionId && isOrderFromSite(userText)) {
+    return [buildOrderConfirmMessage(userText)]
+  }
+
   const config = getSupabaseConfig()
 
-  if (!config) {
+  // --- Falar com atendente ---
+  if (actionId === 'menu_atendente' || /atendente|agente|humano|pessoa|falar com/.test(q)) {
+    let schedNote = ''
+    if (config) {
+      const schedule = await sbSelect(config, 'work_schedule?select=day_index,day,short,open,start_time,end_time&order=day_index.asc')
+      if (schedule.length > 0) {
+        schedNote = `\n\n_Horário de atendimento:_\n${formatScheduleLines(schedule)}`
+      }
+    }
     return [
-      "Olá! Bem-vindo(a) à *Tete Cake's*!",
-      `Você pode ver nosso cardápio completo e montar seu pedido pelo site:\n${MENU_URL}`,
-      'Se preferir, me diga aqui o item que você procura!',
-    ].join('\n\n')
+      textPayload(
+        `Perfeito! Já avisamos a nossa equipe — em breve um dos nossos atendentes vai responder por aqui.${schedNote}`
+      ),
+    ]
+  }
+
+  if (!config) {
+    if (actionId === 'menu_cardapio' || /cardapio|catalogo|menu|^1$/.test(q)) {
+      return [
+        textPayload(
+          `Nosso cardápio automático está sendo sincronizado agora.\n\nPara uma visualização melhor, acesse nosso site:\n${MENU_URL}`
+        ),
+      ]
+    }
+    return [buildMainMenuMessage()]
   }
 
   const [doces, categories, schedule] = await Promise.all([
@@ -118,45 +267,16 @@ export async function buildReply(userText) {
   )
   const prontaList = items.filter((d) => d.pronta_entrega && (d.stock == null || d.stock > 0))
 
-  // 1) Se o cliente perguntar por um item específico (ex.: "Quero o Clássico de Camadas")
-  const matchedItem = findMatchingItem(q, items)
-  if (matchedItem && !/^1$|^2$|^3$|cardapio|menu/.test(q)) {
-    const details = [formatItemLine(matchedItem)]
-    if (matchedItem.description) details.push(matchedItem.description)
-    if (matchedItem.serves) details.push(`Serve aproximadamente: *${matchedItem.serves}*`)
-    details.push('Para confirmar sua encomenda, me diga a *quantidade*, se prefere *retirada ou entrega* e a *data desejada*!')
-    return details.join('\n\n')
-  }
-
-  // 2) Se o cliente perguntar por uma categoria específica (ex.: "personalizados", "doces", "salgados")
-  const matchedCat = visibleCats.find((c) => q.includes(normalize(c.name)))
-  if (matchedCat) {
-    const catItems = items.filter((d) => d.category_id === matchedCat.id || normalize(d.category) === normalize(matchedCat.name))
-    if (catItems.length === 0) {
-      return `No momento não temos itens visíveis em *${matchedCat.name}*. Responda *1* para ver todo o cardápio!`
-    }
-    return `*${matchedCat.name}*:\n\n${catItems.map(formatItemLine).join('\n\n')}\n\nQual você gostaria de encomendar?`
-  }
-
-  const wantsPronta = /pronta|hoje|agora|estoque|disponiv|^2$/.test(q)
-  const wantsSchedule = /horario|agenda|dia|quando|abre|funciona|prazo|anteced|^3$/.test(q)
-  const wantsMenu = /cardapio|catalogo|comida|doce|bolo|salgado|preco|valor|menu|lista|site|link|^1$/.test(q)
-
-  if (wantsPronta && !wantsSchedule) {
-    if (prontaList.length === 0) {
-      return `Hoje estamos sem itens à *pronta entrega* no estoque, mas aceitamos encomendas!\n\nVeja o cardápio completo no site:\n${MENU_URL}`
-    }
-    return `Temos estes itens à *pronta entrega* agora:\n\n${prontaList.map(formatItemLine).join('\n\n')}\n\nOu veja tudo no site:\n${MENU_URL}`
-  }
-
-  if (wantsSchedule && !wantsPronta) {
-    const schedText = formatScheduleLines(schedule)
-    return `Nosso horário de atendimento:\n\n${schedText}\n\nPara ver o cardápio, preços e prazos mínimos de encomenda, acesse:\n${MENU_URL}`
-  }
+  // --- Opção: Ver cardápio completo no WhatsApp + link do site no final ---
+  const wantsMenu =
+    actionId === 'menu_cardapio' ||
+    /cardapio|catalogo|menu|lista|preco|valor|^1$/.test(q)
 
   if (wantsMenu) {
     if (items.length === 0) {
-      return `Acesse nosso site para ver o cardápio e fazer seu pedido:\n${MENU_URL}`
+      return [
+        textPayload(`Nosso cardápio está sendo atualizado agora.\n\nPara uma visualização melhor, acesse nosso site:\n${MENU_URL}`),
+      ]
     }
     const grouped = visibleCats.length > 0
       ? visibleCats
@@ -169,25 +289,80 @@ export async function buildReply(userText) {
           .join('\n\n')
       : items.map(formatItemLine).join('\n')
 
-    return `Nosso *Cardápio Tete Cake's*:\n\n${grouped}\n\nPara escolher com fotos e montar o pedido, acesse nosso site:\n${MENU_URL}`
+    return [
+      textPayload(`*Cardápio Tete Cake's*\n\n${grouped}\n\nPara uma visualização melhor, acesse nosso site:\n${MENU_URL}`),
+      buildQuickMenuButtons(),
+    ]
   }
 
-  const catHint = visibleCats.length > 0
-    ? `\nCategorias: ${visibleCats.map((c) => `*${c.name}*`).join(', ')}`
-    : ''
+  // --- Opção: Pronta entrega ---
+  const wantsPronta =
+    actionId === 'menu_pronta' ||
+    /pronta|hoje|agora|estoque|disponiv|^2$/.test(q)
 
-  return [
-    "Olá! Bem-vindo(a) à *Tete Cake's*!",
-    `Veja nosso cardápio completo, escolha os itens e faça seu pedido direto pelo site:\n${MENU_URL}`,
-    `Ou responda aqui:\n*1* - Ver cardápio no WhatsApp\n*2* - Ver *pronta entrega*\n*3* - Ver *horários e prazos*${catHint}`,
-  ].join('\n\n')
+  if (wantsPronta) {
+    if (prontaList.length === 0) {
+      return [
+        textPayload('Hoje estamos sem itens à *pronta entrega* no estoque, mas aceitamos encomendas!\n\nToque abaixo para ver o cardápio ou falar com um atendente.'),
+        buildQuickMenuButtons(),
+      ]
+    }
+    return [
+      textPayload(`*Pronta entrega disponível agora:*\n\n${prontaList.map(formatItemLine).join('\n\n')}\n\nPara uma visualização melhor, acesse nosso site:\n${MENU_URL}`),
+      buildQuickMenuButtons(),
+    ]
+  }
+
+  // --- Opção: Horários e prazos ---
+  const wantsSchedule =
+    actionId === 'menu_horarios' ||
+    /horario|agenda|dia|quando|abre|funciona|prazo|anteced|^3$/.test(q)
+
+  if (wantsSchedule) {
+    const schedText = formatScheduleLines(schedule)
+    return [
+      textPayload(
+        `*Horários de atendimento:*\n\n${schedText}\n\n_Itens sob encomenda indicam o prazo mínimo de antecedência (ex.: 2 dias)._\n\nPara uma visualização melhor, acesse nosso site:\n${MENU_URL}`
+      ),
+      buildQuickMenuButtons(),
+    ]
+  }
+
+  // --- Pergunta por categoria específica ---
+  const matchedCat = visibleCats.find((c) => q.includes(normalize(c.name)))
+  if (matchedCat) {
+    const catItems = items.filter((d) => d.category_id === matchedCat.id || normalize(d.category) === normalize(matchedCat.name))
+    if (catItems.length === 0) {
+      return [
+        textPayload(`No momento não temos itens visíveis em *${matchedCat.name}*.`),
+        buildMainMenuMessage(visibleCats),
+      ]
+    }
+    return [
+      textPayload(`*${matchedCat.name}*:\n\n${catItems.map(formatItemLine).join('\n\n')}\n\nPara uma visualização melhor, acesse nosso site:\n${MENU_URL}`),
+      buildQuickMenuButtons(),
+    ]
+  }
+
+  // --- Pergunta por item específico ---
+  const matchedItem = findMatchingItem(q, items)
+  if (matchedItem) {
+    const details = [formatItemLine(matchedItem)]
+    if (matchedItem.description) details.push(matchedItem.description)
+    if (matchedItem.serves) details.push(`Serve aproximadamente: *${matchedItem.serves}*`)
+    details.push(`Para uma visualização melhor ou montar seu pedido, acesse nosso site:\n${MENU_URL}`)
+    return [textPayload(details.join('\n\n')), buildQuickMenuButtons()]
+  }
+
+  // --- Saudação / fallback -> Menu clicável (Lista interativa) ---
+  return [buildMainMenuMessage(visibleCats)]
 }
 
-async function sendWhatsAppMessage(to, text) {
+async function sendWhatsAppPayload(to, payload) {
   const token = process.env.WHATSAPP_ACCESS_TOKEN
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID
   if (!token || !phoneNumberId) {
-    console.log('[whatsapp-webhook] Credenciais da Meta não configuradas. Resposta seria:', { to, text })
+    console.log('[whatsapp-webhook] Credenciais da Meta não configuradas. Envio seria:', { to, payload })
     return
   }
 
@@ -200,8 +375,7 @@ async function sendWhatsAppMessage(to, text) {
     body: JSON.stringify({
       messaging_product: 'whatsapp',
       to,
-      type: 'text',
-      text: { body: text },
+      ...payload,
     }),
   })
 
@@ -232,11 +406,30 @@ export async function handler(event) {
       const change = entry?.changes?.[0]
       const message = change?.value?.messages?.[0]
 
-      if (message && message.type === 'text') {
+      if (message) {
         const from = message.from
-        const text = message.text?.body || ''
-        const reply = await buildReply(text)
-        await sendWhatsAppMessage(from, reply)
+        let userText = ''
+        let actionId = ''
+
+        if (message.type === 'text') {
+          userText = message.text?.body || ''
+        } else if (message.type === 'interactive') {
+          const inter = message.interactive
+          if (inter?.type === 'button_reply') {
+            actionId = inter.button_reply?.id || ''
+            userText = inter.button_reply?.title || ''
+          } else if (inter?.type === 'list_reply') {
+            actionId = inter.list_reply?.id || ''
+            userText = inter.list_reply?.title || ''
+          }
+        }
+
+        if (userText || actionId) {
+          const replies = await buildReplies(userText, actionId)
+          for (const payload of replies) {
+            await sendWhatsAppPayload(from, payload)
+          }
+        }
       }
 
       return { statusCode: 200, body: 'EVENT_RECEIVED' }

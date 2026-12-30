@@ -1,10 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
-  <circle cx="60" cy="60" r="58" fill="#C84D72"/>
-  <circle cx="60" cy="60" r="52" stroke="#FDF8F4" stroke-width="2"/>
-  <path id="top" d="M 60,10 A 50,50 0 0,1 60,110" fill="none"/>
-  <text fill="#FDF8F4" font-size="11" font-family="Fraunces, Georgia, serif" font-weight="700">
+  <!-- Fundo rosa da moeda/selo -->
+  <circle cx="60" cy="60" r="59" fill="#C84D72"/>
+  <!-- Anel branco interno (sublinha o texto curvado de fora) -->
+  <circle cx="60" cy="60" r="43" stroke="#FDF8F4" stroke-width="1.5"/>
+  <!-- Arco do topo NA BORDA EXTERNA (entre o anel branco r=43 e a borda rosa r=59) -->
+  <defs>
+    <path id="top" d="M 13,60 A 47,47 0 0,1 107,60"/>
+  </defs>
+  <text fill="#FDF8F4" font-size="8.8" font-family="Fraunces, Georgia, serif" font-weight="700" letter-spacing="0.5">
     <textPath href="#top" startOffset="50%" text-anchor="middle">Feito à mão · Tete Cake's</textPath>
   </text>
-  <text x="60" y="65" text-anchor="middle" fill="#FDF8F4" font-size="28" font-family="Fraunces, Georgia, serif" font-weight="800">TC</text>
-  <text x="60" y="95" text-anchor="middle" fill="#FDF8F4" font-size="10" font-family="Inter, sans-serif" font-weight="500">desde 2024</text>
+  <!-- Miolo da moeda: TC + desde 2024 dentro do anel branco -->
+  <text x="60" y="63" text-anchor="middle" fill="#FDF8F4" font-size="28" font-family="Fraunces, Georgia, serif" font-weight="800">TC</text>
+  <text x="60" y="80" text-anchor="middle" fill="#FDF8F4" font-size="8.8" font-family="Inter, sans-serif" font-weight="500" letter-spacing="0.3">desde 2024</text>
 </svg>

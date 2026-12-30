@@ -9,14 +9,23 @@
 
 <section class="section section-creme">
   <div class="container">
-    <div id="comidas-categories-bar" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: var(--space-5);"></div>
-    <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-bottom: var(--space-8);">
-      <input type="search" id="comidas-search" placeholder="Buscar item..." aria-label="Buscar item" style="flex: 1 1 220px; max-width: 340px; padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(90,58,40,0.22); background: #fff; font-family: inherit; font-size: 0.95rem;" />
-      <label style="display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(90,58,40,0.2); background: #fff; font-size: 0.92rem; font-weight: 600; cursor: pointer;">
-        <input type="checkbox" id="comidas-only-pronta" style="width: auto;" />
-        <span>Só pronta entrega</span>
-      </label>
+    <div class="cm-toolbar-card">
+      <div id="comidas-categories-bar" class="cm-cat-bar" role="tablist" aria-label="Categorias do cardápio"></div>
+      <div id="comidas-filter-row" class="cm-filter-row">
+        <div class="cm-search-wrap">
+          <svg class="cm-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M20 20l-3.5-3.5"/>
+          </svg>
+          <input type="search" id="comidas-search" placeholder="Buscar doce, bolo ou sabor..." aria-label="Buscar item" />
+        </div>
+        <label class="cm-pronta-toggle">
+          <input type="checkbox" id="comidas-only-pronta" />
+          <span>Só pronta entrega</span>
+        </label>
+      </div>
     </div>
+
     <div id="comidas-active-header" class="text-center" style="margin-bottom: var(--space-6);"></div>
     <div id="comidas-grid" class="grid-3"></div>
   </div>

@@ -4,17 +4,23 @@ import { renderCartButton } from './cart'
 
 const header = document.querySelector<HTMLElement>('.header')
 const mobileBottomNav = document.querySelector<HTMLElement>('.mobile-bottom-nav')
+const scrollProgressBar = document.getElementById('tc-scroll-progress')
 const menuToggle = document.querySelector<HTMLButtonElement>('.menu-toggle')
 const mobileMenu = document.querySelector<HTMLElement>('.mobile-menu')
 const currentPath = window.location.pathname.split('/').pop() || 'index.html'
 const revealItems = document.querySelectorAll<HTMLElement>('.reveal')
 const galleryItems = document.querySelectorAll<HTMLImageElement | HTMLAnchorElement>('.js-lightbox')
 
-// --- Header scroll + mobile bottom nav visibility (aparece só ao rolar para baixo)
+// --- Header scroll + progress bar + mobile bottom nav visibility (aparece só ao rolar para baixo)
 function updateHeader() {
   if (header) {
     if (window.scrollY > 20) header.classList.add('scrolled')
     else header.classList.remove('scrolled')
+  }
+  if (scrollProgressBar) {
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+    const pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100))
+    scrollProgressBar.style.width = `${pct}%`
   }
   if (mobileBottomNav) {
     const show = window.scrollY > 180

@@ -15,6 +15,8 @@ import { addToCart, renderCartButton } from './cart'
 let selectedCategoryId: string = 'all'
 let searchQuery: string = ''
 let onlyProntaFilter: boolean = false
+let adminViewMode: 'table' | 'grid' = 'table'
+let adminStatusTab: 'all' | 'active' | 'inactive' | 'pronta' = 'all'
 
 function escapeHtml(text: string): string {
   return String(text || '')
@@ -454,6 +456,299 @@ function openItemModal(existing?: Doce, presetCategoryId?: string) {
   })
 }
 
+async function persistCatalogChange(next: Doce[], toastMsg: string) {
+  saveCatalog(next)
+  renderComidas()
+  showStatusToast(toastMsg)
+  await saveRemoteData({ catalog: next }, getAdminToken())
+}
+
+function renderAdminTable(container: HTMLElement, allItems: Doce[], allCategories: Category[]) {
+  const activeCount = allItems.filter((i) => i.active !== false).length
+  const inactiveCount = allItems.filter((i) => i.active === false).length
+  const prontaCount = allItems.filter((i) => Boolean(i.prontaEntrega)).length
+
+  const normQuery = searchQuery
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+
+  const rows = allItems.filter((item) => {
+    const catId = itemCategoryId(item, allCategories)
+    if (selectedCategoryId !== 'all' && catId !== selectedCategoryId) return false
+    if (adminStatusTab === 'active' && item.active === false) return false
+    if (adminStatusTab === 'inactive' && item.active !== false) return false
+    if (adminStatusTab === 'pronta' && !item.prontaEntrega) return false
+    if (normQuery) {
+      const hay = `${item.name} ${item.description} ${item.category}`
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+      if (!hay.includes(normQuery)) return false
+    }
+    return true
+  })
+
+  // Ocupa toda a largura do container (sai do grid-3)
+  container.className = ''
+  container.innerHTML = `
+    <div class="bo-card">
+      <div class="bo-tabs" role="tablist">
+        <button type="button" class="bo-tab ${adminStatusTab === 'all' ? 'active' : ''}" data-bo-tab="all">
+          Todos <span class="bo-tab-count">${allItems.length}</span>
+        </button>
+        <button type="button" class="bo-tab ${adminStatusTab === 'active' ? 'active' : ''}" data-bo-tab="active">
+          Ativos <span class="bo-tab-count green">${activeCount}</span>
+        </button>
+        <button type="button" class="bo-tab ${adminStatusTab === 'inactive' ? 'active' : ''}" data-bo-tab="inactive">
+          Inativos <span class="bo-tab-count">${inactiveCount}</span>
+        </button>
+        <button type="button" class="bo-tab ${adminStatusTab === 'pronta' ? 'active' : ''}" data-bo-tab="pronta">
+          Pronta entrega <span class="bo-tab-count pink">${prontaCount}</span>
+        </button>
+      </div>
+
+      <div class="bo-toolbar">
+        <div class="bo-toolbar-left">
+          <input type="search" id="bo-search-input" class="bo-input" placeholder="Buscar por nome ou descrição..." value="${escapeHtml(searchQuery)}" />
+          <select id="bo-cat-select" class="bo-select" aria-label="Filtrar categoria">
+            <option value="all" ${selectedCategoryId === 'all' ? 'selected' : ''}>Todas as categorias</option>
+            ${allCategories.map((c) => `<option value="${escapeHtml(c.id)}" ${selectedCategoryId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}${c.visible ? '' : ' (Oculta)'}</option>`).join('')}
+          </select>
+        </div>
+        <div class="bo-toolbar-right">
+          <button type="button" class="btn btn-secondary" id="bo-view-grid" style="padding: 8px 12px; font-size: 0.85rem;">Ver como cliente</button>
+          <button type="button" class="btn btn-secondary" id="bo-new-cat" style="padding: 8px 12px; font-size: 0.85rem;">+ Categoria</button>
+          <button type="button" class="btn btn-primary" id="bo-new-item" style="padding: 8px 14px; font-size: 0.85rem;">+ Adicionar item</button>
+        </div>
+      </div>
+
+      <div class="bo-table-wrap">
+        <table class="bo-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Categoria</th>
+              <th>Preço</th>
+              <th>Status</th>
+              <th>Entrega</th>
+              <th>Estoque</th>
+              <th style="text-align: right;">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.length === 0 ? `
+              <tr>
+                <td colspan="7" style="text-align: center; padding: 36px 16px; color: #7c6457;">
+                  Nenhum item encontrado com esses filtros.
+                </td>
+              </tr>
+            ` : rows.map((item) => {
+              const isActive = item.active !== false
+              const hasStock = typeof item.stock === 'number'
+              const stockVal = hasStock ? item.stock! : 0
+              const catName = allCategories.find((c) => c.id === itemCategoryId(item, allCategories))?.name || item.category
+
+              return `
+                <tr class="${isActive ? '' : 'bo-row-inactive'}" data-id="${escapeHtml(item.id)}">
+                  <td>
+                    <div class="bo-item-cell">
+                      <img class="bo-item-thumb" src="${escapeHtml(item.image)}" alt="" onerror="this.src='/imagens/logo.jpeg'" />
+                      <div>
+                        <div class="bo-item-name">${escapeHtml(item.name)}</div>
+                        <div class="bo-item-desc" title="${escapeHtml(item.description)}">${escapeHtml(item.description || 'Sem descrição')}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td><span class="badge">${escapeHtml(catName)}</span></td>
+                  <td><strong>${item.price ? escapeHtml(item.price) : 'Sob consulta'}</strong></td>
+                  <td>
+                    <button type="button" class="bo-switch ${isActive ? 'on' : ''}" data-bo-toggle-active="${escapeHtml(item.id)}" aria-label="Alternar ativo/inativo">
+                      <span class="bo-switch-track"><span class="bo-switch-thumb"></span></span>
+                      <span class="bo-switch-label">${isActive ? 'Ativo' : 'Inativo'}</span>
+                    </button>
+                  </td>
+                  <td>
+                    <button type="button" class="bo-pill-btn ${item.prontaEntrega ? 'bo-pill-pronta' : 'bo-pill-encomenda'}" data-bo-toggle-pronta="${escapeHtml(item.id)}" title="Clique para alternar">
+                      ${item.prontaEntrega ? 'Pronta entrega' : 'Sob encomenda'}
+                    </button>
+                    ${!item.prontaEntrega && typeof item.minNoticeDays === 'number' && item.minNoticeDays > 0 ? `<div style="font-size:0.74rem;color:#7c6457;margin-top:3px;">Mín. ${item.minNoticeDays} dia(s)</div>` : ''}
+                  </td>
+                  <td>
+                    ${hasStock ? `
+                      <div class="bo-stepper ${stockVal === 0 ? 'zero' : ''}">
+                        <button type="button" data-bo-stock-dec="${escapeHtml(item.id)}" aria-label="Diminuir estoque">−</button>
+                        <span>${stockVal}</span>
+                        <button type="button" data-bo-stock-inc="${escapeHtml(item.id)}" aria-label="Aumentar estoque">+</button>
+                      </div>
+                    ` : `
+                      <button type="button" class="bo-icon-btn" data-bo-stock-init="${escapeHtml(item.id)}" title="Ativar controle de estoque">Sem limite · +</button>
+                    `}
+                  </td>
+                  <td style="text-align: right;">
+                    <div class="bo-menu-wrap">
+                      <button type="button" class="bo-dots-btn" data-bo-menu-toggle="${escapeHtml(item.id)}" aria-label="Ações" aria-expanded="false">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <circle cx="12" cy="5" r="2"/>
+                          <circle cx="12" cy="12" r="2"/>
+                          <circle cx="12" cy="19" r="2"/>
+                        </svg>
+                      </button>
+                      <div class="bo-dropdown" data-bo-menu="${escapeHtml(item.id)}" role="menu">
+                        <button type="button" role="menuitem" data-bo-edit="${escapeHtml(item.id)}">Editar</button>
+                        <button type="button" role="menuitem" data-bo-dup="${escapeHtml(item.id)}">Duplicar</button>
+                        <button type="button" role="menuitem" data-bo-toggle-active="${escapeHtml(item.id)}">${isActive ? 'Desativar' : 'Ativar'}</button>
+                        <button type="button" role="menuitem" data-bo-toggle-pronta="${escapeHtml(item.id)}">${item.prontaEntrega ? 'Marcar sob encomenda' : 'Marcar pronta entrega'}</button>
+                        <div class="bo-dropdown-sep"></div>
+                        <button type="button" role="menuitem" class="danger" data-bo-del="${escapeHtml(item.id)}">Remover</button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              `
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bo-footer">
+        <span>Mostrando <strong>${rows.length}</strong> de <strong>${allItems.length}</strong> item(ns)</span>
+        <span>Dica: clique em <strong>Ativo/Inativo</strong>, <strong>Entrega</strong> ou <strong>− / +</strong> para alterar na hora, sem abrir modal.</span>
+      </div>
+    </div>
+  `
+
+  // Bind tabs
+  container.querySelectorAll<HTMLButtonElement>('[data-bo-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      adminStatusTab = (btn.dataset.boTab as typeof adminStatusTab) || 'all'
+      renderComidas()
+    })
+  })
+
+  // Bind toolbar
+  const boSearch = container.querySelector<HTMLInputElement>('#bo-search-input')
+  boSearch?.addEventListener('input', () => {
+    searchQuery = boSearch.value
+    const cursor = boSearch.selectionStart
+    renderComidas()
+    const fresh = document.getElementById('bo-search-input') as HTMLInputElement | null
+    if (fresh) {
+      fresh.focus()
+      if (cursor !== null) fresh.setSelectionRange(cursor, cursor)
+    }
+  })
+
+  container.querySelector<HTMLSelectElement>('#bo-cat-select')?.addEventListener('change', (e) => {
+    selectedCategoryId = (e.target as HTMLSelectElement).value || 'all'
+    renderComidas()
+  })
+
+  container.querySelector('#bo-view-grid')?.addEventListener('click', () => {
+    adminViewMode = 'grid'
+    renderComidas()
+  })
+  container.querySelector('#bo-new-cat')?.addEventListener('click', () => openCategoryModal())
+  container.querySelector('#bo-new-item')?.addEventListener('click', () => openItemModal(undefined, selectedCategoryId))
+
+  // Bind inline status toggle (Ativo / Inativo)
+  container.querySelectorAll<HTMLButtonElement>('[data-bo-toggle-active]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.boToggleActive
+      const next = getCatalog().map((d) => (d.id === id ? { ...d, active: d.active === false } : d))
+      const updated = next.find((d) => d.id === id)
+      persistCatalogChange(next, updated?.active !== false ? `"${updated?.name}" ativado!` : `"${updated?.name}" marcado como inativo.`)
+    })
+  })
+
+  // Bind inline pronta entrega toggle
+  container.querySelectorAll<HTMLButtonElement>('[data-bo-toggle-pronta]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.boTogglePronta
+      const next = getCatalog().map((d) => (d.id === id ? { ...d, prontaEntrega: !d.prontaEntrega } : d))
+      const updated = next.find((d) => d.id === id)
+      persistCatalogChange(next, updated?.prontaEntrega ? `"${updated?.name}" marcado como pronta entrega!` : `"${updated?.name}" alterado para sob encomenda.`)
+    })
+  })
+
+  // Bind inline stock stepper (− / + / iniciar)
+  container.querySelectorAll<HTMLButtonElement>('[data-bo-stock-dec]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.boStockDec
+      const next = getCatalog().map((d) => {
+        if (d.id !== id) return d
+        const cur = typeof d.stock === 'number' ? d.stock : 0
+        return { ...d, stock: Math.max(0, cur - 1) }
+      })
+      persistCatalogChange(next, 'Estoque atualizado!')
+    })
+  })
+  container.querySelectorAll<HTMLButtonElement>('[data-bo-stock-inc]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.boStockInc
+      const next = getCatalog().map((d) => {
+        if (d.id !== id) return d
+        const cur = typeof d.stock === 'number' ? d.stock : 0
+        return { ...d, stock: cur + 1 }
+      })
+      persistCatalogChange(next, 'Estoque atualizado!')
+    })
+  })
+  container.querySelectorAll<HTMLButtonElement>('[data-bo-stock-init]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.boStockInit
+      const next = getCatalog().map((d) => (d.id === id ? { ...d, stock: 1 } : d))
+      persistCatalogChange(next, 'Controle de estoque ativado (1 un.).')
+    })
+  })
+
+  // Bind row 3-dots dropdown menu (⋮)
+  const closeAllMenus = () => {
+    container.querySelectorAll<HTMLElement>('.bo-dropdown.open').forEach((m) => m.classList.remove('open'))
+    container.querySelectorAll<HTMLButtonElement>('[data-bo-menu-toggle]').forEach((b) => b.setAttribute('aria-expanded', 'false'))
+  }
+  container.querySelectorAll<HTMLButtonElement>('[data-bo-menu-toggle]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      const id = btn.dataset.boMenuToggle
+      const menu = container.querySelector<HTMLElement>(`[data-bo-menu="${id}"]`)
+      const isOpen = menu?.classList.contains('open')
+      closeAllMenus()
+      if (menu && !isOpen) {
+        menu.classList.add('open')
+        btn.setAttribute('aria-expanded', 'true')
+      }
+    })
+  })
+  document.addEventListener('click', closeAllMenus, { once: false })
+
+  // Bind row actions
+  container.querySelectorAll<HTMLButtonElement>('[data-bo-edit]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = getCatalog().find((d) => d.id === btn.dataset.boEdit)
+      if (item) openItemModal(item)
+    })
+  })
+  container.querySelectorAll<HTMLButtonElement>('[data-bo-dup]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = getCatalog().find((d) => d.id === btn.dataset.boDup)
+      if (!item) return
+      const copy: Doce = { ...item, id: slugId(item.name, 'item'), name: `${item.name} (cópia)` }
+      persistCatalogChange([...getCatalog(), copy], 'Item duplicado!')
+    })
+  })
+  container.querySelectorAll<HTMLButtonElement>('[data-bo-del]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.boDel
+      if (!id || !confirm('Remover este item?')) return
+      persistCatalogChange(getCatalog().filter((d) => d.id !== id), 'Item removido!')
+    })
+  })
+
+  renderCartButton()
+}
+
 export function renderComidas() {
   const bar = document.getElementById('comidas-categories-bar')
   const header = document.getElementById('comidas-active-header')
@@ -498,6 +793,7 @@ export function renderComidas() {
             <button type="button" class="btn btn-secondary" id="cm-edit-cat" style="padding: 6px 12px; font-size: 0.85rem;">Editar categoria</button>
             <button type="button" class="btn btn-secondary" id="cm-toggle-cat" style="padding: 6px 12px; font-size: 0.85rem;">${selectedCat.visible ? 'Ocultar categoria' : 'Mostrar categoria'}</button>
             <button type="button" class="btn" id="cm-del-cat" style="padding: 6px 12px; font-size: 0.85rem; background: var(--cacau-30); color: #fff;">Excluir</button>
+            ${adminViewMode === 'grid' ? '<button type="button" class="btn btn-primary" id="cm-switch-table" style="padding: 6px 12px; font-size: 0.85rem;">Voltar para tabela admin</button>' : ''}
           </div>
         ` : ''}
       `
@@ -514,10 +810,30 @@ export function renderComidas() {
         renderComidas()
         showStatusToast('Categoria excluída.')
       })
+      header.querySelector('#cm-switch-table')?.addEventListener('click', () => {
+        adminViewMode = 'table'
+        renderComidas()
+      })
     } else {
-      header.innerHTML = ''
+      header.innerHTML = isAdmin && adminViewMode === 'grid'
+        ? '<button type="button" class="btn btn-primary" id="cm-switch-table" style="padding: 7px 14px; font-size: 0.85rem;">Voltar para tabela admin</button>'
+        : ''
+      header.querySelector('#cm-switch-table')?.addEventListener('click', () => {
+        adminViewMode = 'table'
+        renderComidas()
+      })
     }
   }
+
+  // No modo admin, mostra por padrão a tabela estilo Backoffice com toggles inline
+  const publicSearchRow = document.getElementById('comidas-filter-row')
+  if (isAdmin && adminViewMode === 'table') {
+    if (publicSearchRow) publicSearchRow.style.display = 'none'
+    renderAdminTable(grid, allItems, allCategories)
+    return
+  }
+  if (publicSearchRow) publicSearchRow.style.display = 'flex'
+  grid.className = 'grid-3'
 
   const allowedCatIds = new Set(visibleCategories.map((c) => c.id))
   const normQuery = searchQuery

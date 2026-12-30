@@ -18,8 +18,14 @@ function json(statusCode, body) {
 }
 
 function getSupabaseConfig() {
-  const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '')
-  const key = process.env.SUPABASE_SERVICE_KEY || ''
+  const rawUrl = (
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    ''
+  ).trim()
+  // Evita /rest/v1 duplicado ou barra sobrando no final (causa PGRST125)
+  const url = rawUrl.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '')
+  const key = (process.env.SUPABASE_SERVICE_KEY || '').trim()
   if (!url || !key) return null
   return { url, key }
 }
@@ -40,6 +46,15 @@ async function sbFetch(config, path, options = {}) {
   }
   const raw = await res.text()
   return raw ? JSON.parse(raw) : null
+}
+
+function buildNotInFilter(ids) {
+  // PostgREST espera aspas e vírgulas literais no operador not.in.(...) — não usar encodeURIComponent nas vírgulas/aspas
+  const safe = ids
+    .map((id) => String(id).replace(/[^a-zA-Z0-9_-]/g, ''))
+    .filter(Boolean)
+  if (safe.length === 0) return null
+  return `not.in.(${safe.join(',')})`
 }
 
 function mapRowToDoce(row) {
@@ -177,12 +192,10 @@ export async function handler(event) {
             headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
             body: JSON.stringify(rows),
           })
-        }
-        const keepIds = rows.map((r) => `"${r.id.replace(/"/g, '')}"`).join(',')
-        if (keepIds) {
-          await sbFetch(config, `categories?id=not.in.(${encodeURIComponent(keepIds)})`, {
-            method: 'DELETE',
-          })
+          const filter = buildNotInFilter(rows.map((r) => r.id))
+          if (filter) {
+            await sbFetch(config, `categories?id=${filter}`, { method: 'DELETE' }).catch(() => null)
+          }
         }
       }
 
@@ -194,12 +207,10 @@ export async function handler(event) {
             headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
             body: JSON.stringify(rows),
           })
-        }
-        const keepIds = rows.map((r) => `"${r.id.replace(/"/g, '')}"`).join(',')
-        if (keepIds) {
-          await sbFetch(config, `doces?id=not.in.(${encodeURIComponent(keepIds)})`, {
-            method: 'DELETE',
-          })
+          const filter = buildNotInFilter(rows.map((r) => r.id))
+          if (filter) {
+            await sbFetch(config, `doces?id=${filter}`, { method: 'DELETE' }).catch(() => null)
+          }
         }
       }
 
