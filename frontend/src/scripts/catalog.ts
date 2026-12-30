@@ -234,7 +234,7 @@ const API_URL = '/.netlify/functions/catalog'
 
 export function isInlineAdminUnlocked(): boolean {
   try {
-    return sessionStorage.getItem(INLINE_SESSION_KEY) === '1'
+    return localStorage.getItem(INLINE_SESSION_KEY) === '1' || sessionStorage.getItem(INLINE_SESSION_KEY) === '1'
   } catch {
     return false
   }

@@ -68,6 +68,37 @@
   to = "/brownie-degustacao.html"
   status = 200
 
+# Rotas de edição visual (/pagina/admin) para qualquer página do site
+[[redirects]]
+  from = "/comidas/admin"
+  to = "/comidas.html"
+  status = 200
+
+[[redirects]]
+  from = "/sobre/admin"
+  to = "/sobre.html"
+  status = 200
+
+[[redirects]]
+  from = "/como-encomendar/admin"
+  to = "/como-encomendar.html"
+  status = 200
+
+[[redirects]]
+  from = "/contato/admin"
+  to = "/contato.html"
+  status = 200
+
+[[redirects]]
+  from = "/faq/admin"
+  to = "/faq.html"
+  status = 200
+
+[[redirects]]
+  from = "/doce/admin"
+  to = "/doce.html"
+  status = 200
+
 [[redirects]]
   from = "/*"
   to = "/404.html"

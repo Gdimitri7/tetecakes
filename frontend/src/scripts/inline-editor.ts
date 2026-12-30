@@ -488,10 +488,14 @@ function enableInlineEditing() {
   const bar = document.createElement('div')
   bar.id = 'inline-admin-bar'
   bar.innerHTML = `
-    <span style="font-weight: 700; padding: 0 6px;">Modo edição</span>
-    <span id="ia-msg" style="font-size: 0.8rem; opacity: 0.9;">Clique em qualquer título ou texto</span>
+    <span style="font-weight: 700; padding: 0 6px;">Admin</span>
+    <a href="/comidas" class="ia-link">Cardápio</a>
+    <a href="/sobre" class="ia-link">Sobre</a>
+    <a href="/como-encomendar" class="ia-link">Como encomendar</a>
+    <a href="/contato" class="ia-link">Contato</a>
+    <a href="/admin" class="ia-link">Estoque e horários</a>
+    <span id="ia-msg" style="font-size: 0.78rem; opacity: 0.9;"></span>
     <button type="button" class="ia-save" id="ia-save-btn">Salvar alterações</button>
-    <a href="/admin.html" class="ia-link">Estoque e datas</a>
     <button type="button" class="ia-reset" id="ia-reset-btn">Restaurar</button>
     <button type="button" class="ia-exit" id="ia-exit-btn">Sair</button>
   `
@@ -538,11 +542,30 @@ function enableInlineEditing() {
   })
 
   bar.querySelector('#ia-exit-btn')?.addEventListener('click', () => {
+    localStorage.removeItem(SESSION_KEY)
     sessionStorage.removeItem(SESSION_KEY)
     const url = new URL(window.location.href)
     url.searchParams.delete(URL_TRIGGER_PARAM)
+    if (/\/admin\/?$/.test(url.pathname) && url.pathname !== '/admin' && url.pathname !== '/admin/') {
+      url.pathname = url.pathname.replace(/\/admin\/?$/, '') || '/'
+    }
     window.location.href = url.toString()
   })
+}
+
+function isPageAdminPath(): boolean {
+  const p = window.location.pathname.replace(/\/+$/, '')
+  // Apenas sub-rotas como /comidas/admin, /sobre/admin, /contato/admin (não o painel /admin)
+  return p !== '/admin' && p !== '/admin.html' && /\/admin$/.test(p)
+}
+
+function stripPageAdminPath(): string {
+  const url = new URL(window.location.href)
+  url.searchParams.delete(URL_TRIGGER_PARAM)
+  if (isPageAdminPath()) {
+    url.pathname = url.pathname.replace(/\/admin\/?$/, '') || '/'
+  }
+  return url.toString()
 }
 
 function showCodeModal() {
@@ -554,7 +577,7 @@ function showCodeModal() {
   overlay.innerHTML = `
     <div class="ia-box" role="dialog" aria-modal="true" aria-label="Código de edição">
       <h2 style="margin: 0; font-size: 1.25rem;">Modo edição (Área da dona)</h2>
-      <p style="margin: 0; font-size: 0.92rem; opacity: 0.85;">Digite o código de acesso para editar os textos desta página diretamente na tela.</p>
+      <p style="margin: 0; font-size: 0.92rem; opacity: 0.85;">Digite o código de acesso para editar os textos e itens em todas as páginas do site.</p>
       <input type="password" id="ia-code-input" placeholder="Código de acesso" autocomplete="off" />
       <small id="ia-code-error" style="color: #b91c1c; display: none;">Código incorreto.</small>
       <div class="ia-actions">
@@ -576,7 +599,6 @@ function showCodeModal() {
     if (savedAdminToken) validCodes.push(savedAdminToken)
 
     if (!code || (!validCodes.includes(code) && !savedAdminToken && code !== DEFAULT_LOCAL_CODE)) {
-      // Se ainda não há token remoto salvo, aceita o código padrão; se o usuário digitar um ADMIN_TOKEN do Netlify, também salva para sincronização
       if (err) err.style.display = 'block'
       return
     }
@@ -584,8 +606,14 @@ function showCodeModal() {
     if (code !== DEFAULT_LOCAL_CODE) {
       saveAdminToken(code)
     }
+    localStorage.setItem(SESSION_KEY, '1')
     sessionStorage.setItem(SESSION_KEY, '1')
     overlay.remove()
+
+    if (isPageAdminPath()) {
+      window.location.href = stripPageAdminPath()
+      return
+    }
     enableInlineEditing()
   }
 
@@ -595,23 +623,27 @@ function showCodeModal() {
   })
   overlay.querySelector('#ia-cancel-btn')?.addEventListener('click', () => {
     overlay.remove()
-    const url = new URL(window.location.href)
-    url.searchParams.delete(URL_TRIGGER_PARAM)
-    window.history.replaceState({}, '', url.toString())
+    window.history.replaceState({}, '', stripPageAdminPath())
   })
 }
 
 export function initInlineEditor() {
   const params = new URLSearchParams(window.location.search)
   const trigger = params.get(URL_TRIGGER_PARAM)
-  const unlocked = sessionStorage.getItem(SESSION_KEY) === '1'
+  const unlocked =
+    localStorage.getItem(SESSION_KEY) === '1' ||
+    sessionStorage.getItem(SESSION_KEY) === '1'
 
   if (unlocked) {
+    if (isPageAdminPath()) {
+      window.location.replace(stripPageAdminPath())
+      return
+    }
     enableInlineEditing()
     return
   }
 
-  if (trigger === URL_TRIGGER_VALUE) {
+  if (trigger === URL_TRIGGER_VALUE || isPageAdminPath()) {
     showCodeModal()
   }
 }
