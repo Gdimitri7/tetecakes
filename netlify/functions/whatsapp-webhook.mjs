@@ -90,6 +90,9 @@ function findMatchingItem(queryNorm, items) {
   return bestScore >= 1 ? best : null
 }
 
+const SITE_URL = process.env.SITE_URL || 'https://tetecakess.netlify.app'
+const MENU_URL = `${SITE_URL.replace(/\/+$/, '')}/comidas`
+
 export async function buildReply(userText) {
   const q = normalize(userText)
   const config = getSupabaseConfig()
@@ -97,7 +100,8 @@ export async function buildReply(userText) {
   if (!config) {
     return [
       "Olá! Bem-vindo(a) à *Tete Cake's*!",
-      'Nosso cardápio automático ainda está sendo conectado ao banco de dados. Me diga qual item você procura que já te respondo!',
+      `Você pode ver nosso cardápio completo e montar seu pedido pelo site:\n${MENU_URL}`,
+      'Se preferir, me diga aqui o item que você procura!',
     ].join('\n\n')
   }
 
@@ -136,23 +140,23 @@ export async function buildReply(userText) {
 
   const wantsPronta = /pronta|hoje|agora|estoque|disponiv|^2$/.test(q)
   const wantsSchedule = /horario|agenda|dia|quando|abre|funciona|prazo|anteced|^3$/.test(q)
-  const wantsMenu = /cardapio|comida|doce|bolo|salgado|preco|valor|menu|lista|^1$/.test(q)
+  const wantsMenu = /cardapio|catalogo|comida|doce|bolo|salgado|preco|valor|menu|lista|site|link|^1$/.test(q)
 
   if (wantsPronta && !wantsSchedule) {
     if (prontaList.length === 0) {
-      return "Hoje estamos sem itens à *pronta entrega* no estoque, mas aceitamos encomendas!\n\nResponda *1* para ver o cardápio ou *3* para ver nossos horários."
+      return `Hoje estamos sem itens à *pronta entrega* no estoque, mas aceitamos encomendas!\n\nVeja o cardápio completo no site:\n${MENU_URL}`
     }
-    return `Temos estes itens à *pronta entrega* agora:\n\n${prontaList.map(formatItemLine).join('\n\n')}\n\nQual você quer reservar?`
+    return `Temos estes itens à *pronta entrega* agora:\n\n${prontaList.map(formatItemLine).join('\n\n')}\n\nOu veja tudo no site:\n${MENU_URL}`
   }
 
   if (wantsSchedule && !wantsPronta) {
     const schedText = formatScheduleLines(schedule)
-    return `Nosso horário de atendimento:\n\n${schedText}\n\nItens sob encomenda indicam o prazo mínimo de antecedência no cardápio (*1*). Qual data você precisa?`
+    return `Nosso horário de atendimento:\n\n${schedText}\n\nPara ver o cardápio, preços e prazos mínimos de encomenda, acesse:\n${MENU_URL}`
   }
 
   if (wantsMenu) {
     if (items.length === 0) {
-      return 'Nosso cardápio está sendo atualizado agora. Já te respondo!'
+      return `Acesse nosso site para ver o cardápio e fazer seu pedido:\n${MENU_URL}`
     }
     const grouped = visibleCats.length > 0
       ? visibleCats
@@ -165,7 +169,7 @@ export async function buildReply(userText) {
           .join('\n\n')
       : items.map(formatItemLine).join('\n')
 
-    return `Nosso *Cardápio Tete Cake's*:\n\n${grouped}\n\nResponda *2* para pronta entrega ou *3* para horários!`
+    return `Nosso *Cardápio Tete Cake's*:\n\n${grouped}\n\nPara escolher com fotos e montar o pedido, acesse nosso site:\n${MENU_URL}`
   }
 
   const catHint = visibleCats.length > 0
@@ -173,9 +177,9 @@ export async function buildReply(userText) {
     : ''
 
   return [
-    "Olá! Sou o assistente da *Tete Cake's*.",
-    `Como posso ajudar?\n*1* - Ver cardápio completo\n*2* - Ver *pronta entrega*\n*3* - Ver *horários e prazos*${catHint}`,
-    'Ou me diga o nome do item e a data desejada!',
+    "Olá! Bem-vindo(a) à *Tete Cake's*!",
+    `Veja nosso cardápio completo, escolha os itens e faça seu pedido direto pelo site:\n${MENU_URL}`,
+    `Ou responda aqui:\n*1* - Ver cardápio no WhatsApp\n*2* - Ver *pronta entrega*\n*3* - Ver *horários e prazos*${catHint}`,
   ].join('\n\n')
 }
 
