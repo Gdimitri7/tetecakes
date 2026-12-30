@@ -1,0 +1,203 @@
+// Netlify Function: /.netlify/functions/whatsapp-webhook
+// Webhook oficial para a WhatsApp Cloud API (Meta).
+// URL pública no Netlify (sem domínio próprio):
+//   https://SEU-SITE.netlify.app/.netlify/functions/whatsapp-webhook
+//
+// GET  -> verificação do webhook pela Meta (hub.verify_token)
+// POST -> recebe mensagem, consulta categorias, estoque, prazo mínimo e
+//         horário semanal no Supabase e responde automaticamente.
+
+function getSupabaseConfig() {
+  const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '')
+  const key = process.env.SUPABASE_SERVICE_KEY || ''
+  if (!url || !key) return null
+  return { url, key }
+}
+
+async function sbSelect(config, path) {
+  const res = await fetch(`${config.url}/rest/v1/${path}`, {
+    headers: {
+      apikey: config.key,
+      Authorization: `Bearer ${config.key}`,
+    },
+  })
+  if (!res.ok) return []
+  return res.json()
+}
+
+function normalize(text) {
+  return String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
+function formatScheduleLines(schedule) {
+  const openDays = (schedule || []).filter((d) => d.open)
+  if (openDays.length === 0) return 'Consulte nosso horário pelo atendimento.'
+  const allSame = openDays.every((d) => d.start_time === openDays[0].start_time && d.end_time === openDays[0].end_time)
+  if (allSame) {
+    return `${openDays.map((d) => d.short).join(', ')}: ${openDays[0].start_time} às ${openDays[0].end_time}`
+  }
+  return openDays.map((d) => `• ${d.day}: ${d.start_time} às ${d.end_time}`).join('\n')
+}
+
+function formatItemLine(d) {
+  const price = d.price ? ` — ${d.price}` : ''
+  const tags = []
+  if (d.pronta_entrega) {
+    tags.push(typeof d.stock === 'number' ? `Pronta entrega (${d.stock} disp.)` : 'Pronta entrega')
+  } else {
+    tags.push(
+      typeof d.min_notice_days === 'number' && d.min_notice_days > 0
+        ? `Sob encomenda (mín. ${d.min_notice_days} dia${d.min_notice_days === 1 ? '' : 's'})`
+        : 'Sob encomenda'
+    )
+  }
+  return `• *${d.name}*${price}\n  _${tags.join(' · ')}_`
+}
+
+export async function buildReply(userText) {
+  const q = normalize(userText)
+  const config = getSupabaseConfig()
+
+  if (!config) {
+    return [
+      "Olá! Bem-vindo(a) à *Tete Cake's*!",
+      'Nosso cardápio automático ainda está sendo conectado ao banco de dados. Me diga qual item você procura que já te respondo!',
+    ].join('\n\n')
+  }
+
+  const [doces, categories, schedule] = await Promise.all([
+    sbSelect(config, 'doces?select=id,category_id,name,category,price,stock,min_notice_days,pronta_entrega,active&active=eq.true&order=name.asc'),
+    sbSelect(config, 'categories?select=id,name,visible&visible=eq.true&order=name.asc').catch(() => []),
+    sbSelect(config, 'work_schedule?select=day_index,day,short,open,start_time,end_time&order=day_index.asc').catch(() => []),
+  ])
+
+  const visibleCats = Array.isArray(categories) ? categories : []
+  const allowedCatIds = visibleCats.length > 0 ? new Set(visibleCats.map((c) => c.id)) : null
+  const items = (doces || []).filter((d) => !allowedCatIds || !d.category_id || allowedCatIds.has(d.category_id))
+  const prontaList = items.filter((d) => d.pronta_entrega && (d.stock == null || d.stock > 0))
+
+  // 1) Se o cliente perguntar por uma categoria específica (ex.: "personalizados", "doces", "salgados")
+  const matchedCat = visibleCats.find((c) => q.includes(normalize(c.name)))
+  if (matchedCat) {
+    const catItems = items.filter((d) => d.category_id === matchedCat.id || normalize(d.category) === normalize(matchedCat.name))
+    if (catItems.length === 0) {
+      return `No momento não temos itens visíveis em *${matchedCat.name}*. Responda *1* para ver todo o cardápio!`
+    }
+    return `*${matchedCat.name}*:\n\n${catItems.map(formatItemLine).join('\n\n')}\n\nQual você gostaria de encomendar?`
+  }
+
+  const wantsPronta = /pronta|hoje|agora|estoque|disponiv|^2$/.test(q)
+  const wantsSchedule = /horario|agenda|dia|quando|abre|funciona|prazo|anteced|^3$/.test(q)
+  const wantsMenu = /cardapio|comida|doce|bolo|salgado|preco|valor|menu|lista|^1$/.test(q)
+
+  if (wantsPronta && !wantsSchedule) {
+    if (prontaList.length === 0) {
+      return "Hoje estamos sem itens à *pronta entrega* no estoque, mas aceitamos encomendas!\n\nResponda *1* para ver o cardápio ou *3* para ver nossos horários."
+    }
+    return `Temos estes itens à *pronta entrega* agora:\n\n${prontaList.map(formatItemLine).join('\n\n')}\n\nQual você quer reservar?`
+  }
+
+  if (wantsSchedule && !wantsPronta) {
+    const schedText = formatScheduleLines(schedule)
+    return `Nosso horário de atendimento:\n\n${schedText}\n\nItens sob encomenda indicam o prazo mínimo de antecedência no cardápio (*1*). Qual data você precisa?`
+  }
+
+  if (wantsMenu) {
+    if (items.length === 0) {
+      return 'Nosso cardápio está sendo atualizado agora. Já te respondo!'
+    }
+    const grouped = visibleCats.length > 0
+      ? visibleCats
+          .map((c) => {
+            const list = items.filter((d) => d.category_id === c.id)
+            if (list.length === 0) return ''
+            return `*${c.name}*\n${list.map(formatItemLine).join('\n')}`
+          })
+          .filter(Boolean)
+          .join('\n\n')
+      : items.map(formatItemLine).join('\n')
+
+    return `Nosso *Cardápio Tete Cake's*:\n\n${grouped}\n\nResponda *2* para pronta entrega ou *3* para horários!`
+  }
+
+  const catHint = visibleCats.length > 0
+    ? `\nCategorias: ${visibleCats.map((c) => `*${c.name}*`).join(', ')}`
+    : ''
+
+  return [
+    "Olá! Sou o assistente da *Tete Cake's*.",
+    `Como posso ajudar?\n*1* - Ver cardápio completo\n*2* - Ver *pronta entrega*\n*3* - Ver *horários e prazos*${catHint}`,
+    'Ou me diga o nome do item e a data desejada!',
+  ].join('\n\n')
+}
+
+async function sendWhatsAppMessage(to, text) {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID
+  if (!token || !phoneNumberId) {
+    console.log('[whatsapp-webhook] Credenciais da Meta não configuradas. Resposta seria:', { to, text })
+    return
+  }
+
+  const res = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      to,
+      type: 'text',
+      text: { body: text },
+    }),
+  })
+
+  if (!res.ok) {
+    const body = await res.text()
+    console.error('[whatsapp-webhook] Erro ao enviar mensagem:', res.status, body)
+  }
+}
+
+export async function handler(event) {
+  // Verificação do webhook exigida pela Meta
+  if (event.httpMethod === 'GET') {
+    const params = event.queryStringParameters || {}
+    const mode = params['hub.mode']
+    const token = params['hub.verify_token']
+    const challenge = params['hub.challenge']
+    const verifyToken = process.env.WHATSAPP_VERIFY_TOKEN
+
+    if (mode === 'subscribe' && verifyToken && token === verifyToken) {
+      return { statusCode: 200, body: challenge || '' }
+    }
+    return { statusCode: 403, body: 'Forbidden' }
+  }
+
+  // Recebimento de mensagens
+  if (event.httpMethod === 'POST') {
+    try {
+      const body = JSON.parse(event.body || '{}')
+      const entry = body.entry?.[0]
+      const change = entry?.changes?.[0]
+      const message = change?.value?.messages?.[0]
+
+      if (message && message.type === 'text') {
+        const from = message.from
+        const text = message.text?.body || ''
+        const reply = await buildReply(text)
+        await sendWhatsAppMessage(from, reply)
+      }
+
+      return { statusCode: 200, body: 'EVENT_RECEIVED' }
+    } catch (err) {
+      console.error('[whatsapp-webhook] Erro:', err)
+      return { statusCode: 200, body: 'EVENT_RECEIVED' }
+    }
+  }
+
+  return { statusCode: 405, body: 'Method Not Allowed' }
+}

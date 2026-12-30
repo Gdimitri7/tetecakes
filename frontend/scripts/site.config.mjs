@@ -1,12 +1,12 @@
 export const SITE = {
   name: "Tete Cake's",
   shortName: 'Tete Cake\'s',
-  whatsapp: '5598985515803',
-  whatsappLink: 'https://wa.me/5598985515803',
+  whatsapp: '351911067110',
+  whatsappLink: 'https://wa.me/351911067110',
   url: 'https://tetecakes.com.br',
   year: 2024,
   instagram: 'https://instagram.com/tetecakes',
-  phone: '+55 98 98551-5803',
+  phone: '+351 911 067 110',
   ogImage: '/imagens/brownie-classico.jpeg',
   address: {
     street: '[EXEMPLO: Rua, bairro]',
@@ -63,12 +63,12 @@ export const PAGES = [
     jsonLd: bakeryJsonLd("Tete Cake's", "Brownies artesanais feitos à mão em São Luís, MA.", '/imagens/brownie-classico.jpeg')
   },
   {
-    id: 'doces',
-    file: 'doces.html',
-    title: "Nossos Doces | Tete Cake's",
-    description: "Conheça os doces da Tete Cake's: brownies e outras delícias artesanais feitos à mão em São Luís.",
+    id: 'comidas',
+    file: 'comidas.html',
+    title: "Comidas e Categorias | Tete Cake's",
+    description: "Explore nossas categorias de doces, salgados e outras delícias artesanais e encomende pelo WhatsApp.",
     ogImage: '/imagens/brownie-festa.jpeg',
-    jsonLd: bakeryJsonLd("Nossos Doces | Tete Cake's", "Catálogo de doces artesanais da Tete Cake's.", '/imagens/brownie-festa.jpeg')
+    jsonLd: bakeryJsonLd("Comidas | Tete Cake's", "Catálogo por categorias da Tete Cake's.", '/imagens/brownie-festa.jpeg')
   },
   {
     id: 'brownie-classico',

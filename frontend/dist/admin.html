@@ -30,8 +30,8 @@
 
   <script type="application/ld+json"></script>
 
-  <script type="module" crossorigin src="/assets/admin-DJ2sUwD5.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/main-BmBeje2F.js">
+  <script type="module" crossorigin src="/assets/admin-COPKZncT.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/main-BnEImZV1.js">
   <link rel="stylesheet" crossorigin href="/assets/main-Qods1XRM.css">
 </head>
 <body data-page="admin">
@@ -50,11 +50,11 @@
       </a>
 
       <nav class="header-nav" aria-label="Navegação principal">
-        <a href="/doces" class="js-nav">Doces</a>
+        <a href="/comidas" class="js-nav">Cardápio</a>
         <a href="/sobre" class="js-nav">Sobre</a>
         <a href="/como-encomendar" class="js-nav">Como encomendar</a>
         <a href="/contato" class="js-nav">Contato</a>
-        <a href="https://wa.me/5598985515803?text=Ol%C3%A1%2C%20Tete%20Cake's!%20Quero%20fazer%20uma%20encomenda." class="btn btn-whatsapp" target="_blank" rel="noreferrer">WhatsApp</a>
+        <a href="https://wa.me/351911067110?text=Ol%C3%A1%2C%20Tete%20Cake's!%20Quero%20fazer%20uma%20encomenda." class="btn btn-whatsapp" target="_blank" rel="noreferrer">WhatsApp</a>
       </nav>
 
       <button class="menu-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu-mobile">
@@ -63,12 +63,12 @@
     </div>
 
     <nav class="mobile-menu" id="menu-mobile" aria-label="Menu mobile">
-      <a href="/doces">Doces</a>
+      <a href="/comidas">Cardápio</a>
       <a href="/sobre">Sobre</a>
       <a href="/como-encomendar">Como encomendar</a>
       <a href="/faq">Perguntas frequentes</a>
       <a href="/contato">Contato</a>
-      <a href="https://wa.me/5598985515803?text=Ol%C3%A1%2C%20Tete%20Cake's!%20Quero%20fazer%20uma%20encomenda." class="btn btn-whatsapp" target="_blank" rel="noreferrer">Fazer encomenda</a>
+      <a href="https://wa.me/351911067110?text=Ol%C3%A1%2C%20Tete%20Cake's!%20Quero%20fazer%20uma%20encomenda." class="btn btn-whatsapp" target="_blank" rel="noreferrer">Fazer encomenda</a>
     </nav>
   </header>
 
@@ -78,7 +78,16 @@
     <div class="text-center reveal" style="margin-bottom: var(--space-8);">
       <p class="section-label">Painel</p>
       <h1>Área da dona</h1>
-      <p class="text-sub">Aqui você edita os doces do catálogo e alguns textos do site. As mudanças ficam salvas neste navegador. Para publicar, use o botão “Exportar JSON” e envie o arquivo para quem cuida do site.</p>
+      <p class="text-sub">Edite os doces, o estoque, a pronta entrega e as datas disponíveis para encomenda. Com o Supabase configurado no Netlify, as mudanças aparecem automaticamente para todos os clientes e para o bot do WhatsApp.</p>
+      <p id="admin-sync-status" style="margin-top: var(--space-3); font-weight: 600;"></p>
+    </div>
+
+    <div class="reveal" style="background: var(--leite-condensado); padding: var(--space-5); border-radius: var(--radius-lg); margin-bottom: var(--space-8); display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; justify-content: space-between;">
+      <label style="flex: 1 1 260px;">
+        <strong>Token do painel (opcional, para salvar online)</strong>
+        <input type="password" id="admin-token-input" placeholder="Mesmo valor de ADMIN_TOKEN no Netlify" style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius); margin-top: 4px;" />
+      </label>
+      <button id="admin-sync-now" class="btn btn-primary">Sincronizar online agora</button>
     </div>
 
     <div class="grid-2" style="align-items: start; gap: var(--space-8);">
@@ -89,9 +98,19 @@
             <strong>Nome</strong>
             <input type="text" id="doce-name" required style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);" />
           </label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3);">
+            <label>
+              <strong>Categoria</strong>
+              <input type="text" id="doce-category" placeholder="Brownie, Brigadeiro..." style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);" />
+            </label>
+            <label>
+              <strong>Preço (R$)</strong>
+              <input type="text" id="doce-price" inputmode="numeric" placeholder="R$ 0,00" style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);" />
+            </label>
+          </div>
           <label>
-            <strong>Categoria</strong>
-            <input type="text" id="doce-category" placeholder="Brownie, Brigadeiro, Bolo..." style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);" />
+            <strong>Quantidade em estoque (opcional)</strong>
+            <input type="number" id="doce-stock" min="0" placeholder="Deixe vazio se não controlar quantidade" style="width: 100%; padding: var(--space-3); border: 1px solid rgba(90,58,40,0.2); border-radius: var(--radius);" />
           </label>
           <label>
             <strong>Descrição</strong>
@@ -137,27 +156,23 @@
     </div>
 
     <div class="reveal" style="background: var(--leite-condensado); padding: var(--space-6); border-radius: var(--radius-lg); margin-top: var(--space-8);">
-      <h2>Textos do site</h2>
-      <div id="admin-texts-list" style="margin-top: var(--space-4); display: grid; gap: var(--space-4);"></div>
-      <button id="admin-save-texts" class="btn btn-primary" style="margin-top: var(--space-4);">Salvar textos</button>
-    </div>
+      <h2>Horários semanais</h2>
+      <p style="margin-bottom: var(--space-4);">Defina os dias e horários que você trabalha, se o horário se repete na semana e veja automaticamente quantas horas você trabalha por semana.</p>
 
-    <div class="reveal" style="background: var(--leite-condensado); padding: var(--space-6); border-radius: var(--radius-lg); margin-top: var(--space-8);">
-      <h2>Importar / Exportar</h2>
-      <p style="margin-bottom: var(--space-4);">Baixe os dados para guardar ou enviar, ou carregue um arquivo já exportado.</p>
-      <div style="display: flex; gap: var(--space-4); flex-wrap: wrap;">
-        <button id="admin-export" class="btn btn-secondary">Exportar JSON</button>
-        <label class="btn btn-secondary" style="cursor: pointer;">
-          Importar JSON
-          <input type="file" id="admin-import-file" accept="application/json" style="display: none;" />
-        </label>
-        <button id="admin-reset" class="btn" style="background: var(--cacau-30); color: var(--leite-condensado);">Voltar ao padrão</button>
+      <div style="background: #fff; border: 1px solid rgba(90,58,40,0.14); border-radius: var(--radius-lg); padding: var(--space-4);">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3);">
+          <div>
+            <strong>Total na semana: <span id="weekly-hours-total" style="color: var(--rosa-morango);">0h</span></strong>
+            <div id="weekly-hours-summary" style="font-size: 0.9rem; color: var(--cacau-30); margin-top: 2px;"></div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
+            <button type="button" id="schedule-repeat-all" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;">Repetir horário de Segunda nos dias abertos</button>
+            <button type="button" id="schedule-toggle-all" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;">Marcar todos os dias</button>
+            <button type="button" id="schedule-save" class="btn btn-primary" style="padding: 6px 14px; font-size: 0.85rem;">Salvar horários</button>
+          </div>
+        </div>
+        <div id="admin-schedule-list" style="display: grid; gap: 8px;"></div>
       </div>
-    </div>
-
-    <div class="reveal" style="margin-top: var(--space-8);">
-      <h2 class="text-center">Prévia</h2>
-      <iframe id="admin-preview" src="/doces" style="width: 100%; height: 500px; border: 2px solid var(--creme); border-radius: var(--radius-lg); margin-top: var(--space-4);"></iframe>
     </div>
   </div>
 </section>
@@ -175,29 +190,29 @@
             <circle cx="32" cy="10" r="5" fill="#C84D72" />
             <path d="M29 14 q2 6 5 10" stroke="#C84D72" stroke-width="2" fill="none" />
           </svg>
-          Tete Cake's
+          <span data-text-key="footerBrand">Tete Cake's</span>
         </div>
-        <p>Brownies artesanais feitos à mão em São Luís, MA. Afeto e cacau em cada encomenda desde 2024.</p>
+        <p data-text-key="footerDesc">Brownies artesanais feitos à mão em São Luís, MA. Afeto e cacau em cada encomenda desde 2024.</p>
       </div>
       <div class="footer-links">
-        <a href="/doces">Doces</a>
-        <a href="/sobre">Sobre</a>
-        <a href="/como-encomendar">Como encomendar</a>
-        <a href="/faq">Perguntas frequentes</a>
-        <a href="/contato">Contato</a>
+        <a href="/comidas" data-text-key="footerLinkComidas">Cardápio</a>
+        <a href="/sobre" data-text-key="footerLinkSobre">Sobre</a>
+        <a href="/como-encomendar" data-text-key="footerLinkEncomendar">Como encomendar</a>
+        <a href="/faq" data-text-key="footerLinkFaq">Perguntas frequentes</a>
+        <a href="/contato" data-text-key="footerLinkContato">Contato</a>
       </div>
       <div class="footer-links">
-        <a href="https://wa.me/5598985515803?text=Ol%C3%A1%2C%20Tete%20Cake's!%20Quero%20fazer%20uma%20encomenda." target="_blank" rel="noreferrer">WhatsApp</a>
-        <a href="https://instagram.com/tetecakes" target="_blank" rel="noreferrer" aria-label="Instagram da Tete Cake's (abre em nova aba)">Instagram</a>
-        <span>Atendimento: <span data-text-key="horario">[EXEMPLO] seg a sex, 9h às 18h</span></span>
+        <a href="https://wa.me/351911067110?text=Ol%C3%A1%2C%20Tete%20Cake's!%20Quero%20fazer%20uma%20encomenda." target="_blank" rel="noreferrer" data-text-key="footerLinkWhatsApp">WhatsApp</a>
+        <a href="https://instagram.com/tetecakes" target="_blank" rel="noreferrer" aria-label="Instagram da Tete Cake's (abre em nova aba)" data-text-key="footerLinkInstagram">Instagram</a>
+        <span><span data-text-key="footerHorarioLabel">Atendimento:</span> <span data-text-key="horario">[EXEMPLO] seg a sex, 9h às 18h</span></span>
       </div>
     </div>
     <div class="container footer-copy">
-      <p>&copy; 2026 Tete Cake's. Todos os direitos reservados. Feito com muito carinho.</p>
+      <p data-text-key="footerCopy">&copy; 2026 Tete Cake's. Todos os direitos reservados. Feito com muito carinho.</p>
     </div>
   </footer>
 
-  <a href="https://wa.me/5598985515803?text=Ol%C3%A1%2C%20Tete%20Cake's!%20Quero%20fazer%20uma%20encomenda." class="wa-float" target="_blank" rel="noreferrer" aria-label="Fazer encomenda pelo WhatsApp">
+  <a href="https://wa.me/351911067110?text=Ol%C3%A1%2C%20Tete%20Cake's!%20Quero%20fazer%20uma%20encomenda." class="wa-float" target="_blank" rel="noreferrer" aria-label="Fazer encomenda pelo WhatsApp">
     <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
       <path fill-rule="evenodd" d="M17.415 14.382c-.298-.149-1.759-.867-2.031-.967s-.47-.148-.669.15c-.198.297-.767.966-.94 1.164c-.174.199-.347.223-.644.075c-.297-.15-1.255-.463-2.39-1.475c-.883-.788-1.48-1.761-1.653-2.059c-.173-.297-.019-.458.13-.606c.134-.133.297-.347.446-.52s.198-.298.297-.497c.1-.198.05-.371-.025-.52c-.074-.149-.668-1.612-.916-2.207c-.241-.579-.486-.5-.668-.51c-.174-.008-.372-.01-.57-.01s-.52.074-.792.372c-.273.297-1.04 1.016-1.04 2.479c0 1.462 1.064 2.875 1.213 3.074s2.095 3.2 5.076 4.487c.71.306 1.263.489 1.694.625c.712.227 1.36.195 1.872.118c.57-.085 1.758-.719 2.006-1.413s.247-1.289.173-1.413s-.272-.198-.57-.347m-5.422 7.403h-.004a9.87 9.87 0 0 1-5.032-1.378l-.36-.214l-3.742.982l.999-3.648l-.235-.374a9.86 9.86 0 0 1-1.511-5.26c.002-5.45 4.436-9.884 9.889-9.884a9.8 9.8 0 0 1 6.988 2.899a9.82 9.82 0 0 1 2.892 6.992c-.002 5.45-4.436 9.885-9.884 9.885m8.412-18.297A11.82 11.82 0 0 0 11.992 0C5.438 0 .102 5.335.1 11.892a11.86 11.86 0 0 0 1.587 5.945L0 24l6.304-1.654a11.9 11.9 0 0 0 5.684 1.448h.005c6.554 0 11.89-5.335 11.892-11.893a11.82 11.82 0 0 0-3.48-8.413" clip-rule="evenodd"/>
     </svg>

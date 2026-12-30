@@ -48,7 +48,7 @@
       </a>
 
       <nav class="header-nav" aria-label="Navegação principal">
-        <a href="/doces" class="js-nav">Doces</a>
+        <a href="/comidas" class="js-nav">Cardápio</a>
         <a href="/sobre" class="js-nav">Sobre</a>
         <a href="/como-encomendar" class="js-nav">Como encomendar</a>
         <a href="/contato" class="js-nav">Contato</a>
@@ -61,7 +61,7 @@
     </div>
 
     <nav class="mobile-menu" id="menu-mobile" aria-label="Menu mobile">
-      <a href="/doces">Doces</a>
+      <a href="/comidas">Cardápio</a>
       <a href="/sobre">Sobre</a>
       <a href="/como-encomendar">Como encomendar</a>
       <a href="/faq">Perguntas frequentes</a>
@@ -84,25 +84,25 @@
             <circle cx="32" cy="10" r="5" fill="#C84D72" />
             <path d="M29 14 q2 6 5 10" stroke="#C84D72" stroke-width="2" fill="none" />
           </svg>
-          Tete Cake's
+          <span data-text-key="footerBrand">Tete Cake's</span>
         </div>
-        <p>Brownies artesanais feitos à mão em São Luís, MA. Afeto e cacau em cada encomenda desde 2024.</p>
+        <p data-text-key="footerDesc">Brownies artesanais feitos à mão em São Luís, MA. Afeto e cacau em cada encomenda desde 2024.</p>
       </div>
       <div class="footer-links">
-        <a href="/doces">Doces</a>
-        <a href="/sobre">Sobre</a>
-        <a href="/como-encomendar">Como encomendar</a>
-        <a href="/faq">Perguntas frequentes</a>
-        <a href="/contato">Contato</a>
+        <a href="/comidas" data-text-key="footerLinkComidas">Cardápio</a>
+        <a href="/sobre" data-text-key="footerLinkSobre">Sobre</a>
+        <a href="/como-encomendar" data-text-key="footerLinkEncomendar">Como encomendar</a>
+        <a href="/faq" data-text-key="footerLinkFaq">Perguntas frequentes</a>
+        <a href="/contato" data-text-key="footerLinkContato">Contato</a>
       </div>
       <div class="footer-links">
-        <a href="https://wa.me/{{WHATSAPP_NUMBER}}?text=Ol%C3%A1%2C%20Tete%20Cake's!%20Quero%20fazer%20uma%20encomenda." target="_blank" rel="noreferrer">WhatsApp</a>
-        <a href="https://instagram.com/tetecakes" target="_blank" rel="noreferrer" aria-label="Instagram da Tete Cake's (abre em nova aba)">Instagram</a>
-        <span>Atendimento: <span data-text-key="horario">[EXEMPLO] seg a sex, 9h às 18h</span></span>
+        <a href="https://wa.me/{{WHATSAPP_NUMBER}}?text=Ol%C3%A1%2C%20Tete%20Cake's!%20Quero%20fazer%20uma%20encomenda." target="_blank" rel="noreferrer" data-text-key="footerLinkWhatsApp">WhatsApp</a>
+        <a href="https://instagram.com/tetecakes" target="_blank" rel="noreferrer" aria-label="Instagram da Tete Cake's (abre em nova aba)" data-text-key="footerLinkInstagram">Instagram</a>
+        <span><span data-text-key="footerHorarioLabel">Atendimento:</span> <span data-text-key="horario">[EXEMPLO] seg a sex, 9h às 18h</span></span>
       </div>
     </div>
     <div class="container footer-copy">
-      <p>&copy; {{YEAR}} Tete Cake's. Todos os direitos reservados. Feito com muito carinho.</p>
+      <p data-text-key="footerCopy">&copy; {{YEAR}} Tete Cake's. Todos os direitos reservados. Feito com muito carinho.</p>
     </div>
   </footer>
 

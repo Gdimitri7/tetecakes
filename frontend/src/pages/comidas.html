@@ -1,0 +1,25 @@
+<section class="section" style="padding-top: 8rem;">
+  <div class="container text-center reveal">
+    <p class="section-label" data-text-key="comidasLabel">Cardápio</p>
+    <h1 data-text-key="comidasTitle">Categorias</h1>
+    <p class="text-sub" data-text-key="comidasIntro">Escolha uma categoria abaixo para ver os itens disponíveis e fazer seu pedido pelo WhatsApp.</p>
+    <span id="wa-number" hidden>{{WHATSAPP_NUMBER}}</span>
+  </div>
+</section>
+
+<section class="section section-creme">
+  <div class="container">
+    <div id="comidas-categories-bar" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: var(--space-5);"></div>
+    <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-bottom: var(--space-8);">
+      <input type="search" id="comidas-search" placeholder="Buscar item..." aria-label="Buscar item" style="flex: 1 1 220px; max-width: 340px; padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(90,58,40,0.22); background: #fff; font-family: inherit; font-size: 0.95rem;" />
+      <label style="display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(90,58,40,0.2); background: #fff; font-size: 0.92rem; font-weight: 600; cursor: pointer;">
+        <input type="checkbox" id="comidas-only-pronta" style="width: auto;" />
+        <span>Só pronta entrega</span>
+      </label>
+    </div>
+    <div id="comidas-active-header" class="text-center" style="margin-bottom: var(--space-6);"></div>
+    <div id="comidas-grid" class="grid-3"></div>
+  </div>
+</section>
+
+<script type="module" src="/src/scripts/comidas.ts"></script>

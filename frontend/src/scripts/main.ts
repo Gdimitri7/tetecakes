@@ -1,4 +1,6 @@
-import { renderDoces, renderDoceDetail, applyTextOverrides } from './catalog'
+import { renderDoces, renderDoceDetail, applyTextOverrides, loadRemoteData } from './catalog'
+import { applyInlineTextOverrides, initInlineEditor } from './inline-editor'
+import { renderCartButton } from './cart'
 
 const header = document.querySelector<HTMLElement>('.header')
 const menuToggle = document.querySelector<HTMLButtonElement>('.menu-toggle')
@@ -120,7 +122,19 @@ if (galleryItems.length) {
   })
 }
 
-// --- Catalog + text overrides
+// --- Catalog + text overrides (render local imediatamente e atualiza se o Supabase estiver ativo)
 renderDoces()
 renderDoceDetail()
 applyTextOverrides()
+applyInlineTextOverrides()
+initInlineEditor()
+renderCartButton()
+
+loadRemoteData().then((res) => {
+  if (res.source === 'supabase') {
+    renderDoces()
+    renderDoceDetail()
+    applyTextOverrides()
+    applyInlineTextOverrides()
+  }
+})

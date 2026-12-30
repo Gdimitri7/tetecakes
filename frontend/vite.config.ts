@@ -10,7 +10,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: 'index.html',
-        doces: 'doces.html',
+        comidas: 'comidas.html',
         'brownie-classico': 'brownie-classico.html',
         'brownie-festa': 'brownie-festa.html',
         'brownie-amor': 'brownie-amor.html',

@@ -1,0 +1,74 @@
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+  functions = "../netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Rotas limpas para páginas estáticas multi-página (Vite MPA)
+[[redirects]]
+  from = "/comidas"
+  to = "/comidas.html"
+  status = 200
+
+[[redirects]]
+  from = "/doces"
+  to = "/comidas"
+  status = 301
+
+[[redirects]]
+  from = "/doce"
+  to = "/doce.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/sobre"
+  to = "/sobre.html"
+  status = 200
+
+[[redirects]]
+  from = "/como-encomendar"
+  to = "/como-encomendar.html"
+  status = 200
+
+[[redirects]]
+  from = "/faq"
+  to = "/faq.html"
+  status = 200
+
+[[redirects]]
+  from = "/contato"
+  to = "/contato.html"
+  status = 200
+
+[[redirects]]
+  from = "/brownie-classico"
+  to = "/brownie-classico.html"
+  status = 200
+
+[[redirects]]
+  from = "/brownie-festa"
+  to = "/brownie-festa.html"
+  status = 200
+
+[[redirects]]
+  from = "/brownie-amor"
+  to = "/brownie-amor.html"
+  status = 200
+
+[[redirects]]
+  from = "/brownie-degustacao"
+  to = "/brownie-degustacao.html"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404
