@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /admin
-Sitemap: https://tetecakes.com.br/sitemap.xml
+Sitemap: https://tetecakess.netlify.app/sitemap.xml

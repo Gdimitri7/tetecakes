@@ -442,7 +442,7 @@ export async function saveRemoteData(
 
 function whatsappNumber(): string {
   const el = document.getElementById('wa-number')
-  return el?.textContent?.trim() || '351911067110'
+  return el?.textContent?.trim() || '15552036612'
 }
 
 function waLink(productName: string): string {

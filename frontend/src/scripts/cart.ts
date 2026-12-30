@@ -25,7 +25,7 @@ function escapeHtml(text: string): string {
 }
 
 function whatsappNumber(): string {
-  return document.getElementById('wa-number')?.textContent?.trim() || '351911067110'
+  return document.getElementById('wa-number')?.textContent?.trim() || '15552036612'
 }
 
 export function getCart(): CartItem[] {

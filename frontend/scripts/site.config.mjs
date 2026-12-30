@@ -1,12 +1,12 @@
 export const SITE = {
   name: "Tete Cake's",
   shortName: 'Tete Cake\'s',
-  whatsapp: '351911067110',
-  whatsappLink: 'https://wa.me/351911067110',
-  url: 'https://tetecakes.com.br',
+  whatsapp: '15552036612',
+  whatsappLink: 'https://wa.me/15552036612',
+  url: 'https://tetecakess.netlify.app',
   year: 2024,
   instagram: 'https://instagram.com/tetecakes',
-  phone: '+351 911 067 110',
+  phone: '+1 (555) 203-6612',
   ogImage: '/imagens/brownie-classico.jpeg',
   address: {
     street: '[EXEMPLO: Rua, bairro]',

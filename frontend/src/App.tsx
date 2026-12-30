@@ -31,7 +31,7 @@ export default function App() {
           <h1>Tete Cake's - Afeto e Cacau</h1>
           <p className="hero-subtitle">Especialistas em transformar brownie em momentos inesquecíveis.</p>
           <a
-            href="https://wa.me/351911067110?text=Ol%C3%A1%2C+quero+fazer+uma+encomenda+da+TETE+CAKE%E2%80%99S."
+            href="https://wa.me/15552036612?text=Ol%C3%A1%2C+quero+fazer+uma+encomenda+da+TETE+CAKE%E2%80%99S."
             target="_blank"
             className="btn-encomenda-hero"
             rel="noreferrer"
@@ -68,7 +68,7 @@ export default function App() {
               <h3>O Clássico de Camadas</h3>
               <p>Brownie denso com generoso recheio de brigadeiro branco e preto, finalizado com mini-brownies de chocolate.</p>
               <a
-                href="https://wa.me/351911067110?text=Ol%C3%A1%2C+gostaria+de+encomendar+o+O+Cl%C3%A1ssico+de+Camadas"
+                href="https://wa.me/15552036612?text=Ol%C3%A1%2C+gostaria+de+encomendar+o+O+Cl%C3%A1ssico+de+Camadas"
                 target="_blank"
                 className="btn-card"
                 rel="noreferrer"
@@ -86,7 +86,7 @@ export default function App() {
               <h3>O Brownie de Festa</h3>
               <p>Nosso naked brownie coberto com brigadeiro gourmet, morangos frescos selecionados e Kinder Bueno.</p>
               <a
-                href="https://wa.me/351911067110?text=Ol%C3%A1%2C+gostaria+de+encomendar+o+O+Brownie+de+Festa"
+                href="https://wa.me/15552036612?text=Ol%C3%A1%2C+gostaria+de+encomendar+o+O+Brownie+de+Festa"
                 target="_blank"
                 className="btn-card"
                 rel="noreferrer"
@@ -104,7 +104,7 @@ export default function App() {
               <h3>Mimo de Coração</h3>
               <p>Mini-brownies em formato de coração com cobertura texturizada de brigadeiro rosa e confeitos delicados.</p>
               <a
-                href="https://wa.me/351911067110?text=Ol%C3%A1%2C+gostaria+de+encomendar+o+Mimo+de+Cora%C3%A7%C3%A3o"
+                href="https://wa.me/15552036612?text=Ol%C3%A1%2C+gostaria+de+encomendar+o+Mimo+de+Cora%C3%A7%C3%A3o"
                 target="_blank"
                 className="btn-card"
                 rel="noreferrer"
@@ -143,7 +143,7 @@ export default function App() {
           </div>
 
           <a
-            href="https://wa.me/351911067110?text=Ol%C3%A1%2C%20quero%20fazer%20uma%20encomenda%20da%20TETE%20CAKE%E2%80%99S."
+            href="https://wa.me/15552036612?text=Ol%C3%A1%2C%20quero%20fazer%20uma%20encomenda%20da%20TETE%20CAKE%E2%80%99S."
             target="_blank"
             className="btn-whatsapp-final"
             rel="noreferrer"

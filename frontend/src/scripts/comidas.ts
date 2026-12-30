@@ -81,7 +81,7 @@ function readImageAsCompressedDataUrl(file: File, maxWidth = 900, quality = 0.82
 }
 
 function whatsappNumber(): string {
-  return document.getElementById('wa-number')?.textContent?.trim() || '351911067110'
+  return document.getElementById('wa-number')?.textContent?.trim() || '15552036612'
 }
 
 function waLink(productName: string): string {
