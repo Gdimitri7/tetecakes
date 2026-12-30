@@ -940,3 +940,77 @@ details > div {
     grid-column: 1 / -1;
   }
 }
+
+/* --- Mobile Bottom Navigation Bar --- */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  body {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9985;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    background: #fdf8f4;
+    border-top: 1px solid rgba(90, 58, 40, 0.14);
+    box-shadow: 0 -6px 20px rgba(46, 26, 15, 0.08);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-bottom-nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 2px;
+    color: #5a3a28;
+    text-decoration: none;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.1;
+    border-radius: 10px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .mobile-bottom-nav a svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .mobile-bottom-nav a[aria-current="page"] {
+    color: #c84d72;
+    background: rgba(200, 77, 114, 0.1);
+  }
+
+  .mobile-bottom-nav a.mbn-wa {
+    color: #169c47;
+  }
+
+  .wa-float {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  #comidas-cart-fab {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 14px !important;
+    padding: 10px 14px !important;
+    font-size: 0.86rem !important;
+  }
+
+  #inline-admin-bar {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: calc(100vw - 20px);
+    border-radius: 16px !important;
+    justify-content: center;
+  }
+}
