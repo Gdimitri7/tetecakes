@@ -1,28 +1,37 @@
 // Netlify Function: /.netlify/functions/whatsapp-webhook
 // Webhook oficial para a WhatsApp Cloud API (Meta).
-// URL pública no Netlify (sem domínio próprio):
-//   https://SEU-SITE.netlify.app/.netlify/functions/whatsapp-webhook
-//
-// GET  -> verificação do webhook pela Meta (hub.verify_token)
-// POST -> recebe mensagem, consulta categorias, estoque, prazo mínimo e
-//         horário semanal no Supabase e responde automaticamente.
+// URL pública no Netlify:
+//   https://tetecakess.netlify.app/.netlify/functions/whatsapp-webhook
 
 function getSupabaseConfig() {
-  const url = (process.env.SUPABASE_URL || '').replace(/\/+$/, '')
+  const url = (
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    ''
+  ).replace(/\/+$/, '')
   const key = process.env.SUPABASE_SERVICE_KEY || ''
   if (!url || !key) return null
   return { url, key }
 }
 
 async function sbSelect(config, path) {
-  const res = await fetch(`${config.url}/rest/v1/${path}`, {
-    headers: {
-      apikey: config.key,
-      Authorization: `Bearer ${config.key}`,
-    },
-  })
-  if (!res.ok) return []
-  return res.json()
+  try {
+    const res = await fetch(`${config.url}/rest/v1/${path}`, {
+      headers: {
+        apikey: config.key,
+        Authorization: `Bearer ${config.key}`,
+      },
+    })
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '')
+      console.error('[whatsapp-webhook] Supabase HTTP', res.status, path, errText)
+      return []
+    }
+    return await res.json()
+  } catch (err) {
+    console.error('[whatsapp-webhook] Erro ao consultar Supabase:', path, err)
+    return []
+  }
 }
 
 function normalize(text) {
@@ -57,6 +66,30 @@ function formatItemLine(d) {
   return `• *${d.name}*${price}\n  _${tags.join(' · ')}_`
 }
 
+function findMatchingItem(queryNorm, items) {
+  const stopWords = new Set(['o', 'a', 'os', 'as', 'de', 'do', 'da', 'quero', 'queria', 'tem', 'voce', 'voces', 'um', 'uma', 'por', 'favor', 'para', 'com', 'no', 'na'])
+  const words = queryNorm.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !stopWords.has(w))
+  if (words.length === 0) return null
+
+  let best = null
+  let bestScore = 0
+  for (const item of items) {
+    const nameNorm = normalize(item.name)
+    if (queryNorm.includes(nameNorm) || nameNorm.includes(queryNorm)) {
+      return item
+    }
+    let score = 0
+    for (const w of words) {
+      if (nameNorm.includes(w)) score += 1
+    }
+    if (score > bestScore) {
+      bestScore = score
+      best = item
+    }
+  }
+  return bestScore >= 1 ? best : null
+}
+
 export async function buildReply(userText) {
   const q = normalize(userText)
   const config = getSupabaseConfig()
@@ -69,17 +102,29 @@ export async function buildReply(userText) {
   }
 
   const [doces, categories, schedule] = await Promise.all([
-    sbSelect(config, 'doces?select=id,category_id,name,category,price,stock,min_notice_days,pronta_entrega,active&active=eq.true&order=name.asc'),
-    sbSelect(config, 'categories?select=id,name,visible&visible=eq.true&order=name.asc').catch(() => []),
-    sbSelect(config, 'work_schedule?select=day_index,day,short,open,start_time,end_time&order=day_index.asc').catch(() => []),
+    sbSelect(config, 'doces?select=id,category_id,name,category,description,price,stock,min_notice_days,serves,pronta_entrega,active&active=eq.true&order=name.asc'),
+    sbSelect(config, 'categories?select=id,name,visible&visible=eq.true&order=name.asc'),
+    sbSelect(config, 'work_schedule?select=day_index,day,short,open,start_time,end_time&order=day_index.asc'),
   ])
 
   const visibleCats = Array.isArray(categories) ? categories : []
   const allowedCatIds = visibleCats.length > 0 ? new Set(visibleCats.map((c) => c.id)) : null
-  const items = (doces || []).filter((d) => !allowedCatIds || !d.category_id || allowedCatIds.has(d.category_id))
+  const items = (Array.isArray(doces) ? doces : []).filter(
+    (d) => !allowedCatIds || !d.category_id || allowedCatIds.has(d.category_id)
+  )
   const prontaList = items.filter((d) => d.pronta_entrega && (d.stock == null || d.stock > 0))
 
-  // 1) Se o cliente perguntar por uma categoria específica (ex.: "personalizados", "doces", "salgados")
+  // 1) Se o cliente perguntar por um item específico (ex.: "Quero o Clássico de Camadas")
+  const matchedItem = findMatchingItem(q, items)
+  if (matchedItem && !/^1$|^2$|^3$|cardapio|menu/.test(q)) {
+    const details = [formatItemLine(matchedItem)]
+    if (matchedItem.description) details.push(matchedItem.description)
+    if (matchedItem.serves) details.push(`Serve aproximadamente: *${matchedItem.serves}*`)
+    details.push('Para confirmar sua encomenda, me diga a *quantidade*, se prefere *retirada ou entrega* e a *data desejada*!')
+    return details.join('\n\n')
+  }
+
+  // 2) Se o cliente perguntar por uma categoria específica (ex.: "personalizados", "doces", "salgados")
   const matchedCat = visibleCats.find((c) => q.includes(normalize(c.name)))
   if (matchedCat) {
     const catItems = items.filter((d) => d.category_id === matchedCat.id || normalize(d.category) === normalize(matchedCat.name))
@@ -163,7 +208,6 @@ async function sendWhatsAppMessage(to, text) {
 }
 
 export async function handler(event) {
-  // Verificação do webhook exigida pela Meta
   if (event.httpMethod === 'GET') {
     const params = event.queryStringParameters || {}
     const mode = params['hub.mode']
@@ -177,7 +221,6 @@ export async function handler(event) {
     return { statusCode: 403, body: 'Forbidden' }
   }
 
-  // Recebimento de mensagens
   if (event.httpMethod === 'POST') {
     try {
       const body = JSON.parse(event.body || '{}')
