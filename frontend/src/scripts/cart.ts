@@ -230,7 +230,7 @@ export function openCartModal() {
 
         ${enriched.length === 0 ? `
           <p style="margin:12px 0;opacity:0.75;">Seu carrinho está vazio. Adicione itens em Comidas para montar seu pedido!</p>
-          <a href="/comidas" class="btn btn-primary" style="justify-content:center;">Ver cardápio</a>
+          <a href="/cardapio" class="btn btn-primary" style="justify-content:center;">Ver cardápio</a>
         ` : `
           <div style="display:grid;gap:8px;max-height:220px;overflow-y:auto;padding-right:2px;">
             ${enriched.map((c) => `

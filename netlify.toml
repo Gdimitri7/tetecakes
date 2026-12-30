@@ -9,13 +9,18 @@
 
 # Rotas limpas para páginas estáticas multi-página (Vite MPA)
 [[redirects]]
-  from = "/comidas"
-  to = "/comidas.html"
+  from = "/cardapio"
+  to = "/cardapio.html"
   status = 200
 
 [[redirects]]
+  from = "/comidas"
+  to = "/cardapio"
+  status = 301
+
+[[redirects]]
   from = "/doces"
-  to = "/comidas"
+  to = "/cardapio"
   status = 301
 
 [[redirects]]
@@ -70,9 +75,14 @@
 
 # Rotas de edição visual (/pagina/admin) para qualquer página do site
 [[redirects]]
-  from = "/comidas/admin"
-  to = "/comidas.html"
+  from = "/cardapio/admin"
+  to = "/cardapio.html"
   status = 200
+
+[[redirects]]
+  from = "/comidas/admin"
+  to = "/cardapio/admin"
+  status = 301
 
 [[redirects]]
   from = "/sobre/admin"

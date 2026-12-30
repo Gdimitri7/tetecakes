@@ -640,7 +640,7 @@ export function renderDoceDetail(containerId = 'doce-detail') {
           <button type="submit" class="btn btn-whatsapp" style="width: 100%; justify-content: center;">Enviar pedido no WhatsApp</button>
         </form>
 
-        <a href="/comidas" class="btn btn-secondary" style="margin-top: var(--space-3);">Voltar para o cardápio</a>
+        <a href="/cardapio" class="btn btn-secondary" style="margin-top: var(--space-3);">Voltar para o cardápio</a>
       </div>
     </div>
   `

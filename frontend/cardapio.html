@@ -3,23 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Comidas e Categorias | Tete Cake's</title>
-  <meta name="description" content="Explore nossas categorias de doces, salgados e outras delícias artesanais e encomende pelo WhatsApp." />
-  <link rel="canonical" href="https://tetecakes.com.br/comidas" />
+  <title>Cardápio | Tete Cake's</title>
+  <meta name="description" content="Explore nossas categorias de doces, personalizados e outras delícias artesanais e encomende pelo WhatsApp." />
+  <link rel="canonical" href="https://tetecakes.com.br/cardapio" />
 
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Tete Cake's" />
-  <meta property="og:title" content="Comidas e Categorias | Tete Cake's" />
-  <meta property="og:description" content="Explore nossas categorias de doces, salgados e outras delícias artesanais e encomende pelo WhatsApp." />
-  <meta property="og:url" content="https://tetecakes.com.br/comidas" />
+  <meta property="og:title" content="Cardápio | Tete Cake's" />
+  <meta property="og:description" content="Explore nossas categorias de doces, personalizados e outras delícias artesanais e encomende pelo WhatsApp." />
+  <meta property="og:url" content="https://tetecakes.com.br/cardapio" />
   <meta property="og:image" content="https://tetecakes.com.br/imagens/brownie-festa.jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Comidas e Categorias | Tete Cake's" />
-  <meta name="twitter:description" content="Explore nossas categorias de doces, salgados e outras delícias artesanais e encomende pelo WhatsApp." />
+  <meta name="twitter:title" content="Cardápio | Tete Cake's" />
+  <meta name="twitter:description" content="Explore nossas categorias de doces, personalizados e outras delícias artesanais e encomende pelo WhatsApp." />
   <meta name="twitter:image" content="https://tetecakes.com.br/imagens/brownie-festa.jpeg" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -30,11 +30,9 @@
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Bakery","name":"Tete Cake's","description":"Catálogo por categorias da Tete Cake's.","url":"https://tetecakes.com.br","telephone":"+351 911 067 110","image":"https://tetecakes.com.br/imagens/brownie-festa.jpeg","sameAs":["https://instagram.com/tetecakes"],"address":{"@type":"PostalAddress","streetAddress":"[EXEMPLO: Rua, bairro]","addressLocality":"São Luís","addressRegion":"MA","addressCountry":"BR"}}</script>
 
-  <script type="module" crossorigin src="/assets/comidas-BpTv3F1f.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/main-L3d9rWWO.js">
-  <link rel="stylesheet" crossorigin href="/assets/main-B29jm5qZ.css">
+  <link rel="stylesheet" href="/src/styles/main.css" />
 </head>
-<body data-page="comidas">
+<body data-page="cardapio">
   <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
 
   <header class="header">
@@ -50,7 +48,7 @@
       </a>
 
       <nav class="header-nav" aria-label="Navegação principal">
-        <a href="/comidas" class="js-nav">Cardápio</a>
+        <a href="/cardapio" class="js-nav">Cardápio</a>
         <a href="/sobre" class="js-nav">Sobre</a>
         <a href="/como-encomendar" class="js-nav">Como encomendar</a>
         <a href="/contato" class="js-nav">Contato</a>
@@ -63,7 +61,7 @@
     </div>
 
     <nav class="mobile-menu" id="menu-mobile" aria-label="Menu mobile">
-      <a href="/comidas">Cardápio</a>
+      <a href="/cardapio">Cardápio</a>
       <a href="/sobre">Sobre</a>
       <a href="/como-encomendar">Como encomendar</a>
       <a href="/faq">Perguntas frequentes</a>
@@ -97,6 +95,7 @@
   </div>
 </section>
 
+<script type="module" src="/src/scripts/comidas.ts"></script>
 
   </main>
 
@@ -115,7 +114,7 @@
         <p data-text-key="footerDesc">Brownies artesanais feitos à mão em São Luís, MA. Afeto e cacau em cada encomenda desde 2024.</p>
       </div>
       <div class="footer-links">
-        <a href="/comidas" data-text-key="footerLinkComidas">Cardápio</a>
+        <a href="/cardapio" data-text-key="footerLinkComidas">Cardápio</a>
         <a href="/sobre" data-text-key="footerLinkSobre">Sobre</a>
         <a href="/como-encomendar" data-text-key="footerLinkEncomendar">Como encomendar</a>
         <a href="/faq" data-text-key="footerLinkFaq">Perguntas frequentes</a>
@@ -139,7 +138,7 @@
   </a>
 
   <nav class="mobile-bottom-nav" aria-label="Navegação rápida mobile">
-    <a href="/comidas" class="js-nav">
+    <a href="/cardapio" class="js-nav">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 6h16M4 12h16M4 18h10"/>
       </svg>
@@ -180,5 +179,6 @@
     </div>
   </noscript>
 
+  <script type="module" src="/src/scripts/main.ts"></script>
 </body>
 </html>

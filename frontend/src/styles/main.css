@@ -941,14 +941,20 @@ details > div {
   }
 }
 
-/* --- Mobile Bottom Navigation Bar --- */
+/* --- Desktop: subir botão flutuante do WhatsApp para não ficar atrás do selo "Powered by Netlify" --- */
+.wa-float {
+  bottom: 74px !important;
+  right: 24px !important;
+}
+
+/* --- Mobile Bottom Navigation Bar (só aparece ao rolar para baixo) --- */
 .mobile-bottom-nav {
   display: none;
 }
 
 @media (max-width: 768px) {
   body {
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   }
 
   .mobile-bottom-nav {
@@ -964,6 +970,16 @@ details > div {
     border-top: 1px solid rgba(90, 58, 40, 0.14);
     box-shadow: 0 -6px 20px rgba(46, 26, 15, 0.08);
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    transform: translateY(110%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+
+  .mobile-bottom-nav.visible {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .mobile-bottom-nav a {
@@ -997,20 +1013,35 @@ details > div {
   }
 
   .wa-float {
-    bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 16px !important;
+  }
+
+  body.has-bottom-nav .wa-float {
+    bottom: calc(130px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   #comidas-cart-fab {
-    bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
     left: 14px !important;
     padding: 10px 14px !important;
     font-size: 0.86rem !important;
+    transition: bottom 0.25s ease;
+  }
+
+  body.has-bottom-nav #comidas-cart-fab {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   #inline-admin-bar {
-    bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
     max-width: calc(100vw - 20px);
     border-radius: 16px !important;
     justify-content: center;
+    transition: bottom 0.25s ease;
+  }
+
+  body.has-bottom-nav #inline-admin-bar {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }

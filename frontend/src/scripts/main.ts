@@ -3,17 +3,24 @@ import { applyInlineTextOverrides, initInlineEditor } from './inline-editor'
 import { renderCartButton } from './cart'
 
 const header = document.querySelector<HTMLElement>('.header')
+const mobileBottomNav = document.querySelector<HTMLElement>('.mobile-bottom-nav')
 const menuToggle = document.querySelector<HTMLButtonElement>('.menu-toggle')
 const mobileMenu = document.querySelector<HTMLElement>('.mobile-menu')
 const currentPath = window.location.pathname.split('/').pop() || 'index.html'
 const revealItems = document.querySelectorAll<HTMLElement>('.reveal')
 const galleryItems = document.querySelectorAll<HTMLImageElement | HTMLAnchorElement>('.js-lightbox')
 
-// --- Header scroll
+// --- Header scroll + mobile bottom nav visibility (aparece só ao rolar para baixo)
 function updateHeader() {
-  if (!header) return
-  if (window.scrollY > 20) header.classList.add('scrolled')
-  else header.classList.remove('scrolled')
+  if (header) {
+    if (window.scrollY > 20) header.classList.add('scrolled')
+    else header.classList.remove('scrolled')
+  }
+  if (mobileBottomNav) {
+    const show = window.scrollY > 180
+    mobileBottomNav.classList.toggle('visible', show)
+    document.body.classList.toggle('has-bottom-nav', show)
+  }
 }
 
 window.addEventListener('scroll', updateHeader, { passive: true })

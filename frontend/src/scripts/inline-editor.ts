@@ -489,7 +489,7 @@ function enableInlineEditing() {
   bar.id = 'inline-admin-bar'
   bar.innerHTML = `
     <span style="font-weight: 700; padding: 0 6px;">Admin</span>
-    <a href="/comidas" class="ia-link">Cardápio</a>
+    <a href="/cardapio" class="ia-link">Cardápio</a>
     <a href="/sobre" class="ia-link">Sobre</a>
     <a href="/como-encomendar" class="ia-link">Como encomendar</a>
     <a href="/contato" class="ia-link">Contato</a>
@@ -555,7 +555,7 @@ function enableInlineEditing() {
 
 function isPageAdminPath(): boolean {
   const p = window.location.pathname.replace(/\/+$/, '')
-  // Apenas sub-rotas como /comidas/admin, /sobre/admin, /contato/admin (não o painel /admin)
+  // Apenas sub-rotas como /cardapio/admin, /sobre/admin, /contato/admin (não o painel /admin)
   return p !== '/admin' && p !== '/admin.html' && /\/admin$/.test(p)
 }
 

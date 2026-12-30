@@ -63,12 +63,12 @@ export const PAGES = [
     jsonLd: bakeryJsonLd("Tete Cake's", "Brownies artesanais feitos à mão em São Luís, MA.", '/imagens/brownie-classico.jpeg')
   },
   {
-    id: 'comidas',
-    file: 'comidas.html',
-    title: "Comidas e Categorias | Tete Cake's",
-    description: "Explore nossas categorias de doces, salgados e outras delícias artesanais e encomende pelo WhatsApp.",
+    id: 'cardapio',
+    file: 'cardapio.html',
+    title: "Cardápio | Tete Cake's",
+    description: "Explore nossas categorias de doces, personalizados e outras delícias artesanais e encomende pelo WhatsApp.",
     ogImage: '/imagens/brownie-festa.jpeg',
-    jsonLd: bakeryJsonLd("Comidas | Tete Cake's", "Catálogo por categorias da Tete Cake's.", '/imagens/brownie-festa.jpeg')
+    jsonLd: bakeryJsonLd("Cardápio | Tete Cake's", "Catálogo por categorias da Tete Cake's.", '/imagens/brownie-festa.jpeg')
   },
   {
     id: 'brownie-classico',

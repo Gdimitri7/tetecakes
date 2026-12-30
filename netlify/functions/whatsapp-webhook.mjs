@@ -91,7 +91,7 @@ function findMatchingItem(queryNorm, items) {
 }
 
 const SITE_URL = process.env.SITE_URL || 'https://tetecakess.netlify.app'
-const MENU_URL = `${SITE_URL.replace(/\/+$/, '')}/comidas`
+const MENU_URL = `${SITE_URL.replace(/\/+$/, '')}/cardapio`
 
 export async function buildReply(userText) {
   const q = normalize(userText)
