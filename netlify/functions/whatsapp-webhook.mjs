@@ -1,14 +1,15 @@
 // Netlify Function: /.netlify/functions/whatsapp-webhook
 // Bot interativo completo da Tete Cake's (Meta WhatsApp Cloud API):
-// 1. Menu inicial clicável (lista interativa) — cliente não precisa digitar
-// 2. Botão nativo cta_url ("Abrir cardápio") no lugar do link solto
-// 3. Quebra automática de cardápio grande por categorias (lista clicável)
+// 1. Menu inicial clicável (lista interativa) — "Escolha uma opção abaixo:"
+// 2. Botão nativo cta_url ("Abrir cardápio")
+// 3. Quebra automática de cardápio grande por categorias
 // 4. Respostas para foto, áudio, vídeo, documento, localização e figurinha
 // 5. Pausa automática (2h) quando cliente pede "Falar com atendente"
-// 6. Deduplicação por message.id + marcação como lida ("read" / risquinhos azuis)
-// 7. Aviso inteligente de Aberto / Fechado agora (usando work_schedule + BOT_TIMEZONE)
+// 6. Deduplicação por message.id + marcação como lida ("read")
+// 7. Aviso inteligente de Aberto / Fechado agora (work_schedule + BOT_TIMEZONE)
 // 8. FAQ automático (entrega/retirada, pagamento, conservação e alergênicos)
-// 9. Validação de assinatura HMAC X-Hub-Signature-256 (quando WHATSAPP_APP_SECRET estiver definida)
+// 9. Fluxo interativo "Alterar pedido" com estado do pedido + extração inteligente de endereço/entrega
+// 10. Validação de assinatura HMAC X-Hub-Signature-256
 
 import crypto from 'node:crypto'
 
@@ -18,9 +19,10 @@ const BOT_TIMEZONE = process.env.BOT_TIMEZONE || 'America/Sao_Paulo'
 const PAUSE_HOURS = 2
 const MAX_TEXT_LEN = 3500
 
-// Cache em memória (fallback rápido entre chamadas na mesma instância serverless)
+// Cache em memória (fallback rápido na mesma instância serverless)
 const memoryProcessedIds = new Set()
 const memoryPausedUntil = new Map()
+const memoryOrderDrafts = new Map() // phone -> { order, awaitingField, updatedAt }
 
 function getSupabaseConfig() {
   const rawUrl = (
@@ -45,9 +47,7 @@ async function sbFetch(config, path, options = {}) {
         ...(options.headers || {}),
       },
     })
-    if (!res.ok) {
-      return null
-    }
+    if (!res.ok) return null
     const raw = await res.text()
     return raw ? JSON.parse(raw) : true
   } catch {
@@ -69,7 +69,7 @@ function normalize(text) {
 
 // --- Segurança: validação X-Hub-Signature-256 ---
 export function verifyMetaSignature(rawBody, signatureHeader, appSecret) {
-  if (!appSecret) return true // Se não configurada ainda, não bloqueia
+  if (!appSecret) return true
   if (!signatureHeader || !signatureHeader.startsWith('sha256=')) return false
   const expected = 'sha256=' + crypto.createHmac('sha256', appSecret).update(rawBody || '', 'utf8').digest('hex')
   const a = Buffer.from(signatureHeader)
@@ -145,6 +145,130 @@ async function clearBotPause(config, phone) {
       body: JSON.stringify({ phone, paused_until: null, updated_at: new Date().toISOString() }),
     })
   }
+}
+
+// --- Parser & gerenciador de rascunho de pedido ---
+export function parseOrderText(rawText) {
+  const lines = String(rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+  const items = []
+  const order = {
+    items: [],
+    value: '',
+    tipo: '',
+    data: '',
+    recebimento: '',
+    endereco: '',
+    nome: '',
+    observacoes: '',
+  }
+
+  for (const line of lines) {
+    if (/^[•*-]\s+/.test(line)) {
+      items.push(line.replace(/^[•*-]\s+/, '').replace(/\*/g, '').trim())
+      continue
+    }
+    const clean = line.replace(/\*/g, '').trim()
+    const match = clean.match(/^([^:]+):\s*(.+)$/)
+    if (!match) continue
+    const key = normalize(match[1]).trim()
+    const val = match[2].trim()
+    if (key.includes('subtotal') || key === 'valor') order.value = val
+    else if (key === 'tipo') order.tipo = val
+    else if (key.includes('data')) order.data = val
+    else if (key.includes('recebimento')) order.recebimento = val
+    else if (key.includes('endereco')) order.endereco = val
+    else if (key === 'nome') order.nome = val
+    else if (key.includes('observa')) order.observacoes = val
+  }
+  order.items = items
+  return order
+}
+
+export function formatOrderSummary(order) {
+  const lines = []
+  if (order.items && order.items.length > 0) {
+    lines.push(...order.items.map((it) => `• ${it}`))
+    lines.push('')
+  }
+  if (order.value) lines.push(`*Valor:* ${order.value}`)
+  if (order.tipo) lines.push(`*Tipo:* ${order.tipo}`)
+  if (order.data) lines.push(`*Data desejada:* ${order.data}`)
+  if (order.recebimento) lines.push(`*Recebimento:* ${order.recebimento}`)
+  if (order.endereco) lines.push(`*Endereço:* ${order.endereco}`)
+  if (order.nome) lines.push(`*Nome:* ${order.nome}`)
+  if (order.observacoes) lines.push(`*Observações:* ${order.observacoes}`)
+  return lines.join('\n')
+}
+
+function getDraft(phone) {
+  if (!phone) return null
+  return memoryOrderDrafts.get(phone) || null
+}
+
+function setDraft(phone, draft) {
+  if (!phone) return
+  if (!draft) {
+    memoryOrderDrafts.delete(phone)
+    return
+  }
+  memoryOrderDrafts.set(phone, { ...draft, updatedAt: Date.now() })
+}
+
+// Extrai atualizações naturais (ex.: "recebimento quero q entrega no Bairro cohama")
+export function applyNaturalOrderEdits(order, rawText) {
+  const text = String(rawText || '').trim()
+  const q = normalize(text)
+  const changes = []
+
+  // Detecta troca para Entrega + extração de endereço
+  const wantsEntrega = /\b(entrega|entregar|entregue|levar|delivery)\b/.test(q)
+  const wantsRetirada = /\b(retirada|retirar|buscar|pegar no local)\b/.test(q)
+
+  if (wantsEntrega) {
+    order.recebimento = 'Entrega'
+    changes.push('Recebimento: Entrega')
+    const addrMatch = text.match(/(?:endereço|endereco|entreg[aoe]|entregar|levar)\s*(?:no|na|em|para|p\/|pro|pra|:)?\s+(.+)/i)
+    if (addrMatch && addrMatch[1]) {
+      const cleaned = addrMatch[1]
+        .replace(/^(no|na|em|para|o|a)\s+/i, '')
+        .replace(/[.,;]+$/, '')
+        .trim()
+      if (cleaned.length >= 3) {
+        order.endereco = cleaned
+        changes.push(`Endereço: ${cleaned}`)
+      }
+    }
+  } else if (wantsRetirada) {
+    order.recebimento = 'Retirada no local'
+    order.endereco = ''
+    changes.push('Recebimento: Retirada no local')
+  }
+
+  // Detecta data DD/MM/YYYY ou DD/MM
+  const dateMatch = text.match(/\b(\d{2}\/\d{2}(?:\/\d{2,4})?)\b/)
+  if (dateMatch) {
+    order.data = dateMatch[1]
+    changes.push(`Data: ${dateMatch[1]}`)
+  }
+
+  // Detecta "nome X"
+  const nameMatch = text.match(/(?:meu nome e|meu nome é|nome:?)\s+([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+){0,2})/i)
+  if (nameMatch && nameMatch[1]) {
+    order.nome = nameMatch[1].trim()
+    changes.push(`Nome: ${order.nome}`)
+  }
+
+  // Detecta "endereço: X" sem a palavra entrega
+  if (!wantsEntrega) {
+    const onlyAddr = text.match(/(?:endereço|endereco|bairro|rua)[:\s]+(.+)/i)
+    if (onlyAddr && onlyAddr[1] && onlyAddr[1].trim().length >= 3) {
+      order.recebimento = 'Entrega'
+      order.endereco = onlyAddr[1].trim()
+      changes.push(`Endereço: ${order.endereco}`)
+    }
+  }
+
+  return changes
 }
 
 // --- Status aberto / fechado agora com base em work_schedule ---
@@ -241,7 +365,7 @@ function isOrderFromSite(userText) {
     q.includes('gostaria de fazer o seguinte pedido') ||
     q.includes('gostaria de fazer um pedido') ||
     (q.includes('recebimento:') && q.includes('subtotal:')) ||
-    (q.includes('tipo:') && q.includes('nome:') && userText.includes('•'))
+    (q.includes('tipo:') && q.includes('nome:') && /[•*-]\s+/.test(userText))
   )
 }
 
@@ -279,7 +403,7 @@ function buildMainMenuMessage(visibleCats = [], openStatus = null) {
       type: 'list',
       header: { type: 'text', text: "Tete Cake's" },
       body: {
-        text: `Olá! Bem-vindo(a) à *Tete Cake's*!${statusLine}\n\nEscolha uma opção abaixo sem precisar digitar:`,
+        text: `Olá! Bem-vindo(a) à *Tete Cake's*!${statusLine}\n\nEscolha uma opção abaixo:`,
       },
       footer: { text: 'Afeto e cacau em cada encomenda' },
       action: {
@@ -348,20 +472,99 @@ function buildCategoryListMessage(visibleCats, items) {
   }
 }
 
-function buildOrderConfirmMessage(rawOrderText) {
-  const cleanSummary = String(rawOrderText || '').trim().slice(0, 780)
+function buildOrderConfirmMessage(order, intro = 'Recebemos os detalhes do seu pedido:') {
+  const summary = formatOrderSummary(order).slice(0, 820)
   return {
     type: 'interactive',
     interactive: {
       type: 'button',
       body: {
-        text: `Recebemos os detalhes do seu pedido:\n\n${cleanSummary}\n\nVocê confirma esta encomenda?`,
+        text: `${intro}\n\n${summary}\n\nVocê confirma esta encomenda?`,
       },
       footer: { text: 'Toque em uma opção abaixo' },
       action: {
         buttons: [
           { type: 'reply', reply: { id: 'confirm_order', title: 'Confirmar encomenda' } },
           { type: 'reply', reply: { id: 'edit_order', title: 'Alterar pedido' } },
+        ],
+      },
+    },
+  }
+}
+
+function buildEditOrderListMessage(order) {
+  const summary = formatOrderSummary(order).slice(0, 700)
+  const isEntrega = normalize(order.recebimento).includes('entrega')
+
+  return {
+    type: 'interactive',
+    interactive: {
+      type: 'list',
+      header: { type: 'text', text: 'Alterar pedido' },
+      body: {
+        text: `${summary}\n\nEscolha o que você deseja alterar:`,
+      },
+      action: {
+        button: 'O que alterar?',
+        sections: [
+          {
+            title: 'Campos do pedido',
+            rows: [
+              {
+                id: 'edit_field_recebimento',
+                title: 'Recebimento',
+                description: isEntrega ? 'Mudar para Retirada no local' : 'Mudar para Entrega',
+              },
+              {
+                id: 'edit_field_endereco',
+                title: 'Endereço',
+                description: order.endereco ? `Atual: ${order.endereco}`.slice(0, 72) : 'Informar endereço de entrega',
+              },
+              {
+                id: 'edit_field_data',
+                title: 'Data desejada',
+                description: order.data ? `Atual: ${order.data}`.slice(0, 72) : 'Alterar data do pedido',
+              },
+              {
+                id: 'edit_field_nome',
+                title: 'Nome',
+                description: order.nome ? `Atual: ${order.nome}`.slice(0, 72) : 'Informar seu nome',
+              },
+              {
+                id: 'edit_field_observacoes',
+                title: 'Observações',
+                description: order.observacoes ? `Atual: ${order.observacoes}`.slice(0, 72) : 'Adicionar/mudar observação',
+              },
+              {
+                id: 'edit_field_itens',
+                title: 'Itens / Quantidade',
+                description: 'Alterar doces ou quantidades',
+              },
+              {
+                id: 'edit_done',
+                title: 'Ver e confirmar',
+                description: 'Voltar para confirmar a encomenda',
+              },
+            ],
+          },
+        ],
+      },
+    },
+  }
+}
+
+function buildDeliveryToggleButtons(order) {
+  return {
+    type: 'interactive',
+    interactive: {
+      type: 'button',
+      body: {
+        text: `Atualmente seu recebimento está como: *${order.recebimento || 'Não definido'}*.\n\nComo você prefere receber?`,
+      },
+      action: {
+        buttons: [
+          { type: 'reply', reply: { id: 'set_entrega', title: 'Entrega' } },
+          { type: 'reply', reply: { id: 'set_retirada', title: 'Retirada no local' } },
         ],
       },
     },
@@ -428,7 +631,7 @@ function findMatchingItem(queryNorm, items) {
 }
 
 export async function buildReplies(userText, actionId = '', messageType = 'text', phone = '') {
-  // --- Mensagens que não são texto/botão (foto, áudio, localização, etc.) ---
+  // --- Mensagens que não são texto/botão ---
   if (messageType !== 'text' && messageType !== 'interactive') {
     return buildMediaReply(messageType)
   }
@@ -436,31 +639,114 @@ export async function buildReplies(userText, actionId = '', messageType = 'text'
   const q = normalize(userText)
   const config = getSupabaseConfig()
 
-  // --- Reativar bot manualmente se cliente pedir "menu" / "#bot" ---
-  if (/^#?bot$|^#?menu$/.test(q) && phone) {
-    await clearBotPause(config, phone)
+  // --- "menu" ou "#bot" sempre abre o MENU PRINCIPAL (e reativa o bot) ---
+  if (/^#?bot$|^#?menu$|^oi$|^ola$|^bom dia$|^boa tarde$|^boa noite$/.test(q) && !actionId) {
+    if (phone) await clearBotPause(config, phone)
+    const [categories, schedule] = config
+      ? await Promise.all([
+          sbSelect(config, 'categories?select=id,name,visible&visible=eq.true&order=name.asc'),
+          sbSelect(config, 'work_schedule?select=day_index,day,short,open,start_time,end_time&order=day_index.asc'),
+        ])
+      : [[], []]
+    return [buildMainMenuMessage(categories, getOpenStatus(schedule))]
   }
 
-  // --- Botões de confirmação de pedido ---
+  // --- Novo pedido vindo do carrinho/site ---
+  if (!actionId && isOrderFromSite(userText)) {
+    const order = parseOrderText(userText)
+    setDraft(phone, { order, awaitingField: null })
+    return [buildOrderConfirmMessage(order)]
+  }
+
+  // --- Fluxo interativo de ALTERAÇÃO e CONFIRMAÇÃO do pedido ---
+  const draft = getDraft(phone)
+
   if (actionId === 'confirm_order') {
+    const summary = draft?.order ? `\n\n${formatOrderSummary(draft.order)}` : ''
+    setDraft(phone, null)
     return [
       textPayload(
-        "Pedido confirmado! Recebemos a sua solicitação.\n\nEm breve, um dos nossos atendentes vai confirmar os detalhes com você por aqui (ou combinar outra data, se necessário).\n\nObrigado por escolher a *Tete Cake's*!"
+        `Pedido confirmado! Recebemos a sua solicitação.${summary}\n\nEm breve, um dos nossos atendentes vai confirmar os detalhes com você por aqui (ou combinar outra data, se necessário).\n\nObrigado por escolher a *Tete Cake's*!`
       ),
     ]
   }
 
   if (actionId === 'edit_order') {
-    return [
-      textPayload(
-        'Sem problema! Me diga aqui o que você gostaria de alterar (item, quantidade, data ou endereço) que nossa equipe ajusta com você.'
-      ),
-    ]
+    if (!draft?.order) {
+      return [textPayload('Me diga aqui o que você gostaria de alterar no seu pedido que já ajustamos com você.')]
+    }
+    setDraft(phone, { order: draft.order, awaitingField: null })
+    return [buildEditOrderListMessage(draft.order)]
   }
 
-  // --- Pedido vindo do carrinho do site ---
-  if (!actionId && isOrderFromSite(userText)) {
-    return [buildOrderConfirmMessage(userText)]
+  if (actionId === 'edit_done' && draft?.order) {
+    setDraft(phone, { order: draft.order, awaitingField: null })
+    return [buildOrderConfirmMessage(draft.order, 'Pedido atualizado! Confira os novos detalhes:')]
+  }
+
+  if (actionId === 'edit_field_recebimento' && draft?.order) {
+    setDraft(phone, { order: draft.order, awaitingField: null })
+    return [buildDeliveryToggleButtons(draft.order)]
+  }
+
+  if (actionId === 'set_entrega' && draft?.order) {
+    draft.order.recebimento = 'Entrega'
+    setDraft(phone, { order: draft.order, awaitingField: 'endereco' })
+    return [textPayload('Perfeito, mudamos para *Entrega*! Agora digite o *endereço completo* (rua, número e bairro):')]
+  }
+
+  if (actionId === 'set_retirada' && draft?.order) {
+    draft.order.recebimento = 'Retirada no local'
+    draft.order.endereco = ''
+    setDraft(phone, { order: draft.order, awaitingField: null })
+    return [buildOrderConfirmMessage(draft.order, 'Atualizado para *Retirada no local*! Confira o pedido:')]
+  }
+
+  const promptFields = {
+    edit_field_endereco: { field: 'endereco', text: 'Digite o *endereço completo* para entrega (rua, número e bairro):' },
+    edit_field_data: { field: 'data', text: 'Digite a nova *data desejada* (ex.: 05/01/2027):' },
+    edit_field_nome: { field: 'nome', text: 'Digite o novo *nome* para o pedido:' },
+    edit_field_observacoes: { field: 'observacoes', text: 'Digite as novas *observações* do pedido:' },
+    edit_field_itens: { field: 'itens', text: 'Digite os *itens e quantidades* que você quer (ex.: 2x Clássico de Camadas):' },
+  }
+  if (promptFields[actionId] && draft?.order) {
+    const { field, text } = promptFields[actionId]
+    setDraft(phone, { order: draft.order, awaitingField: field })
+    return [textPayload(text)]
+  }
+
+  // Se o bot está aguardando o valor do campo selecionado
+  if (!actionId && draft?.order && draft.awaitingField) {
+    const field = draft.awaitingField
+    const value = userText.trim()
+    if (field === 'endereco') {
+      draft.order.recebimento = 'Entrega'
+      draft.order.endereco = value
+    } else if (field === 'data') {
+      draft.order.data = value
+    } else if (field === 'nome') {
+      draft.order.nome = value
+    } else if (field === 'observacoes') {
+      draft.order.observacoes = value
+    } else if (field === 'itens') {
+      draft.order.items = [value]
+    }
+    setDraft(phone, { order: draft.order, awaitingField: null })
+    return [buildOrderConfirmMessage(draft.order, 'Pedido atualizado! Confira os novos detalhes:')]
+  }
+
+  // Se o cliente tem pedido em aberto e digitou naturalmente (ex.: "recebimento quero q entrega no Bairro cohama")
+  if (!actionId && draft?.order) {
+    const changes = applyNaturalOrderEdits(draft.order, userText)
+    if (changes.length > 0) {
+      setDraft(phone, { order: draft.order, awaitingField: null })
+      return [
+        buildOrderConfirmMessage(
+          draft.order,
+          `Atualizei seu pedido (${changes.join(' · ')}):`
+        ),
+      ]
+    }
   }
 
   // --- Falar com atendente (pausa automática de 2h) ---
@@ -498,7 +784,7 @@ export async function buildReplies(userText, actionId = '', messageType = 'text'
   const prontaList = items.filter((d) => d.pronta_entrega && (d.stock == null || d.stock > 0))
   const openStatus = getOpenStatus(schedule)
 
-  // --- FAQ automático (pagamento, entrega/retirada, conservação, alergênicos) ---
+  // --- FAQ automático ---
   if (actionId === 'menu_faq' || /duvida|faq/.test(q)) {
     return [
       textPayload(
@@ -545,7 +831,7 @@ export async function buildReplies(userText, actionId = '', messageType = 'text'
     return [textPayload('A maioria dos nossos doces contém *ovos, leite e glúten* (alguns têm castanhas ou avelã). Me diga o nome do item para verificar certinho!'), buildQuickMenuButtons()]
   }
 
-  // --- Seleção de categoria específica via lista (cat_ID) ---
+  // --- Seleção de categoria via lista (cat_ID) ---
   if (actionId.startsWith('cat_')) {
     const catId = actionId.slice(4)
     const cat = visibleCats.find((c) => c.id === catId)
@@ -560,8 +846,8 @@ export async function buildReplies(userText, actionId = '', messageType = 'text'
     return [textPayload('Nenhum item visível nesta categoria no momento.'), buildMainMenuMessage(visibleCats, openStatus)]
   }
 
-  // --- Ver cardápio completo (com quebra por categoria se for grande) ---
-  if (actionId === 'menu_cardapio' || /cardapio|catalogo|menu|lista|preco|valor|^1$/.test(q)) {
+  // --- Ver cardápio completo ---
+  if (actionId === 'menu_cardapio' || /cardapio|catalogo|lista|preco|valor|^1$/.test(q)) {
     if (!config || items.length === 0) {
       return [buildOpenMenuCtaPayload('Nosso cardápio está sendo atualizado agora. Veja tudo no site:')]
     }
@@ -643,7 +929,6 @@ export async function buildReplies(userText, actionId = '', messageType = 'text'
     ]
   }
 
-  // --- Saudação / fallback -> Menu clicável com status aberto/fechado ---
   return [buildMainMenuMessage(visibleCats, openStatus)]
 }
 
@@ -728,12 +1013,10 @@ export async function handler(event) {
         const from = message.from
         const msgType = message.type || 'text'
 
-        // Evita respostas duplicadas se a Meta reenviar o webhook
         if (await isDuplicateMessage(config, messageId)) {
           return { statusCode: 200, body: 'DUPLICATE_IGNORED' }
         }
 
-        // Marca como lida (dois risquinhos azuis)
         await markMessageAsRead(messageId)
 
         let userText = ''
@@ -751,7 +1034,6 @@ export async function handler(event) {
           }
         }
 
-        // Se o bot estiver pausado para este número (atendimento humano), não interrompe
         const wantsResume = /^#?bot$|^#?menu$/.test(normalize(userText))
         if (!wantsResume && !actionId && (await isBotPaused(config, from))) {
           return { statusCode: 200, body: 'BOT_PAUSED' }
