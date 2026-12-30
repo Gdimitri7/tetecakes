@@ -97,3 +97,15 @@ values
   ('comidasIntro', 'Escolha uma categoria abaixo para ver os itens disponíveis e fazer seu pedido pelo WhatsApp.'),
   ('catalogEmpty', 'Ainda não há itens cadastrados.')
 on conflict (key) do nothing;
+
+-- Tabelas de suporte do bot (pausa para atendente e deduplicação de webhooks)
+create table if not exists public.bot_sessions (
+  phone text primary key,
+  paused_until timestamptz default null,
+  updated_at timestamptz default now()
+);
+
+create table if not exists public.processed_messages (
+  id text primary key,
+  created_at timestamptz default now()
+);
